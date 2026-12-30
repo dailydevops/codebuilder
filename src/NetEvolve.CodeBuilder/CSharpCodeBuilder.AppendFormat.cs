@@ -19,6 +19,7 @@ public partial class CSharpCodeBuilder
         var length = _builder.Length;
         var isNewline = _isNewline;
         EnsureIndented();
+        var start = _builder.Length;
         try
         {
             _ = _builder.AppendFormat(CultureInfo.InvariantCulture, format, arg0);
@@ -28,7 +29,16 @@ public partial class CSharpCodeBuilder
             Rollback(length, isNewline);
             throw;
         }
-        TrackLineBreak();
+
+        if (_builder.Length == start)
+        {
+            Rollback(length, isNewline); // Nothing appended, so drop the indentation again
+        }
+        else
+        {
+            TrackLineBreak();
+        }
+
         return this;
     }
 
@@ -58,6 +68,7 @@ public partial class CSharpCodeBuilder
         var length = _builder.Length;
         var isNewline = _isNewline;
         EnsureIndented();
+        var start = _builder.Length;
         try
         {
             _ = _builder.AppendFormat(provider, format, args);
@@ -67,7 +78,16 @@ public partial class CSharpCodeBuilder
             Rollback(length, isNewline);
             throw;
         }
-        TrackLineBreak();
+
+        if (_builder.Length == start)
+        {
+            Rollback(length, isNewline); // Nothing appended, so drop the indentation again
+        }
+        else
+        {
+            TrackLineBreak();
+        }
+
         return this;
     }
 
@@ -132,7 +152,8 @@ public partial class CSharpCodeBuilder
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendLineFormat(FormattableString? formattable) => AppendFormat(formattable).AppendLine();
 
-    // StringBuilder.AppendFormat writes while parsing, so a failed call has to discard the indentation and partial output.
+    // Discards the indentation and partial output of a call that failed (StringBuilder.AppendFormat writes while parsing)
+    // or appended nothing.
     private void Rollback(int length, bool isNewline)
     {
         _builder.Length = length;

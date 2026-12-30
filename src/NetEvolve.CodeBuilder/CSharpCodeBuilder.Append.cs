@@ -35,6 +35,11 @@ public partial class CSharpCodeBuilder
         }
 #endif
 
+        if (repeatCount == 0)
+        {
+            return this;
+        }
+
         EnsureIndented();
         _ = _builder.Append(value, repeatCount);
         return this;
@@ -103,7 +108,7 @@ public partial class CSharpCodeBuilder
     /// Thrown when <paramref name="startIndex"/> or <paramref name="charCount"/> is outside the range of the
     /// non-null <paramref name="value"/>, even if it is empty.
     /// </exception>
-    /// <remarks>If the array is null or empty, the method returns without appending anything.</remarks>
+    /// <remarks>If the array is null or <paramref name="charCount"/> is zero, the method returns without appending anything.</remarks>
     public CSharpCodeBuilder Append(char[]? value, int startIndex, int charCount)
     {
         if (value is null)
@@ -112,7 +117,7 @@ public partial class CSharpCodeBuilder
         }
 
         ThrowIfInvalidRange(value.Length, startIndex, charCount, nameof(charCount));
-        if (value.Length == 0)
+        if (charCount == 0)
         {
             return this;
         }
@@ -148,11 +153,11 @@ public partial class CSharpCodeBuilder
     /// <param name="value">A pointer to a character array.</param>
     /// <param name="length">The number of characters to append.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <remarks>If the pointer is null or length is negative, the method returns without appending anything.</remarks>
+    /// <remarks>If the pointer is null or length is zero or negative, the method returns without appending anything.</remarks>
 #pragma warning disable S6640 // Unsafe code is intentional to support pointer-based, high-performance overloads
     public unsafe CSharpCodeBuilder Append(char* value, int length)
     {
-        if (value == null || length < 0)
+        if (value == null || length <= 0)
         {
             return this;
         }
@@ -194,11 +199,11 @@ public partial class CSharpCodeBuilder
     /// Thrown when <paramref name="startIndex"/> or <paramref name="count"/> is outside the range of the
     /// <paramref name="value"/>, even if it is empty.
     /// </exception>
-    /// <remarks>If the memory is empty, the method returns without appending anything.</remarks>
+    /// <remarks>If <paramref name="count"/> is zero, the method returns without appending anything.</remarks>
     public CSharpCodeBuilder Append(ReadOnlyMemory<char> value, int startIndex, int count)
     {
         var slice = value.Slice(startIndex, count); // Validates the range, even for empty memory
-        if (value.IsEmpty)
+        if (slice.IsEmpty)
         {
             return this;
         }
@@ -265,7 +270,7 @@ public partial class CSharpCodeBuilder
     /// Thrown when <paramref name="startIndex"/> or <paramref name="count"/> is outside the range of the
     /// non-null <paramref name="value"/>, even if it is empty.
     /// </exception>
-    /// <remarks>If the string is null or empty, the method returns without appending anything.</remarks>
+    /// <remarks>If the string is null or <paramref name="count"/> is zero, the method returns without appending anything.</remarks>
     public CSharpCodeBuilder Append(string? value, int startIndex, int count)
     {
         if (value is null)
@@ -274,7 +279,7 @@ public partial class CSharpCodeBuilder
         }
 
         ThrowIfInvalidRange(value.Length, startIndex, count, nameof(count));
-        if (value.Length == 0)
+        if (count == 0)
         {
             return this;
         }
