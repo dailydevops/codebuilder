@@ -43,7 +43,45 @@ public partial class CSharpCodeBuilderTests
         await AssertNotModified(builder => builder.Append("abc".AsMemory(), startIndex, count), "start")
             .ConfigureAwait(false);
 
-    private static async Task AssertNotModified(Action<CSharpCodeBuilder> append, string paramName)
+    [Test]
+    [Arguments(-1, 0, "startIndex", "startIndex")]
+    [Arguments(1, 0, "startIndex", "startIndex")]
+    [Arguments(0, -1, "count", "charCount")]
+    [Arguments(0, 1, "count", "charCount")]
+    public async Task Append_EmptySourceWithInvalidRange_Should_NotModifyBuilder(
+        int startIndex,
+        int count,
+        string paramName,
+        string charParamName
+    )
+    {
+        await AssertNotModified(builder => builder.Append("", startIndex, count), paramName).ConfigureAwait(false);
+        await AssertNotModified(builder => builder.Append(Array.Empty<char>(), startIndex, count), charParamName)
+            .ConfigureAwait(false);
+        await AssertNotModified(builder => builder.Append(ReadOnlyMemory<char>.Empty, startIndex, count), "start")
+            .ConfigureAwait(false);
+        // Span.Slice reports no parameter name.
+        await AssertNotModified(builder => builder.Append(ReadOnlySpan<char>.Empty, startIndex, count), null)
+            .ConfigureAwait(false);
+    }
+
+    [Test]
+    public async Task Append_EmptySourceWithValidRange_Should_NotModifyBuilder()
+    {
+        var builder = new CSharpCodeBuilder();
+        _ = builder.Append("{");
+        var lengthBefore = builder.Length;
+
+        _ = builder
+            .Append("", 0, 0)
+            .Append(Array.Empty<char>(), 0, 0)
+            .Append(ReadOnlyMemory<char>.Empty, 0, 0)
+            .Append(ReadOnlySpan<char>.Empty, 0, 0);
+
+        _ = await Assert.That(builder.Length).IsEqualTo(lengthBefore);
+    }
+
+    private static async Task AssertNotModified(Action<CSharpCodeBuilder> append, string? paramName)
     {
         var builder = new CSharpCodeBuilder();
         _ = builder.Append("{");
