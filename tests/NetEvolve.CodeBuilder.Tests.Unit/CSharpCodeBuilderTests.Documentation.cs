@@ -1126,4 +1126,45 @@ public partial class CSharpCodeBuilderTests
             _ = await Assert.That(line.StartsWith("///", StringComparison.Ordinal)).IsTrue();
         }
     }
+
+    [Test]
+    public async Task AppendXmlDoc_EnumerableOverloads_Should_NotAllocate()
+    {
+        var builder = new CSharpCodeBuilder(1 << 20);
+        var lines = new ReusableLines("first", "", "second");
+        _ = builder.AppendXmlDocSummary(lines).AppendXmlDocRemarks(lines).AppendXmlDocExample(lines);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+
+        for (var i = 0; i < 100; i++)
+        {
+            _ = builder.AppendXmlDocSummary(lines).AppendXmlDocRemarks(lines).AppendXmlDocExample(lines);
+        }
+
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        _ = await Assert.That(allocated).IsEqualTo(0L);
+    }
+
+    // Is its own enumerator, so that every measured byte comes from the builder.
+    private sealed class ReusableLines(params string[] lines) : IEnumerable<string>, IEnumerator<string>
+    {
+        private int _index = -1;
+
+        public string Current => lines[_index];
+
+        object System.Collections.IEnumerator.Current => Current;
+
+        public IEnumerator<string> GetEnumerator()
+        {
+            Reset();
+            return this;
+        }
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+
+        public bool MoveNext() => ++_index < lines.Length;
+
+        public void Reset() => _index = -1;
+
+        public void Dispose() { }
+    }
 }

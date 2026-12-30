@@ -50,8 +50,13 @@ public partial class CSharpCodeBuilder
 
         CSharpCodeBuilder? builder = null;
 
-        foreach (var line in summaryLines.Where(l => !string.IsNullOrEmpty(l)))
+        foreach (var line in summaryLines)
         {
+            if (string.IsNullOrEmpty(line))
+            {
+                continue;
+            }
+
             builder ??= EnsureNewLineForXmlDoc().AppendLine("/// <summary>");
             builder = builder.Append("/// ").AppendLine(SingleLine(line));
         }
@@ -157,8 +162,13 @@ public partial class CSharpCodeBuilder
 
         CSharpCodeBuilder? builder = null;
 
-        foreach (var line in remarksLines.Where(l => !string.IsNullOrEmpty(l)))
+        foreach (var line in remarksLines)
         {
+            if (string.IsNullOrEmpty(line))
+            {
+                continue;
+            }
+
             builder ??= EnsureNewLineForXmlDoc().AppendLine("/// <remarks>");
             builder = builder.Append("/// ").AppendLine(SingleLine(line));
         }
@@ -256,8 +266,13 @@ public partial class CSharpCodeBuilder
 
         CSharpCodeBuilder? builder = null;
 
-        foreach (var line in exampleLines.Where(l => !string.IsNullOrEmpty(l)))
+        foreach (var line in exampleLines)
         {
+            if (string.IsNullOrEmpty(line))
+            {
+                continue;
+            }
+
             builder ??= EnsureNewLineForXmlDoc().AppendLine("/// <example>");
             builder = builder.Append("/// ").AppendLine(SingleLine(line));
         }
