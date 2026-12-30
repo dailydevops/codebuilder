@@ -16,8 +16,18 @@ public partial class CSharpCodeBuilder
     /// <exception cref="FormatException">Thrown when <paramref name="format"/> is invalid or the index of a format item is greater than zero.</exception>
     public CSharpCodeBuilder AppendFormat(string format, object? arg0)
     {
+        var length = _builder.Length;
+        var isNewline = _isNewline;
         EnsureIndented();
-        _ = _builder.AppendFormat(CultureInfo.InvariantCulture, format, arg0);
+        try
+        {
+            _ = _builder.AppendFormat(CultureInfo.InvariantCulture, format, arg0);
+        }
+        catch
+        {
+            Rollback(length, isNewline);
+            throw;
+        }
         TrackLineBreak();
         return this;
     }
@@ -45,8 +55,18 @@ public partial class CSharpCodeBuilder
     /// <exception cref="FormatException">Thrown when <paramref name="format"/> is invalid or the index of a format item is greater than the number of elements in <paramref name="args"/> minus 1.</exception>
     public CSharpCodeBuilder AppendFormat(IFormatProvider? provider, string format, params object?[] args)
     {
+        var length = _builder.Length;
+        var isNewline = _isNewline;
         EnsureIndented();
-        _ = _builder.AppendFormat(provider, format, args);
+        try
+        {
+            _ = _builder.AppendFormat(provider, format, args);
+        }
+        catch
+        {
+            Rollback(length, isNewline);
+            throw;
+        }
         TrackLineBreak();
         return this;
     }
@@ -111,4 +131,11 @@ public partial class CSharpCodeBuilder
     /// <remarks>If <paramref name="formattable"/> is <see langword="null"/>, only the line terminator is appended.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendLineFormat(FormattableString? formattable) => AppendFormat(formattable).AppendLine();
+
+    // StringBuilder.AppendFormat writes while parsing, so a failed call has to discard the indentation and partial output.
+    private void Rollback(int length, bool isNewline)
+    {
+        _builder.Length = length;
+        _isNewline = isNewline;
+    }
 }
