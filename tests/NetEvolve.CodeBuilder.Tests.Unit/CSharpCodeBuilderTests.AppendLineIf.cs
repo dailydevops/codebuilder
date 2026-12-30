@@ -333,7 +333,7 @@ public partial class CSharpCodeBuilderTests
 
         _ = builder.AppendLineIf(true, '{');
 
-        _ = await Assert.That(builder.ToString()).IsEqualTo("{" + Environment.NewLine + Environment.NewLine);
+        _ = await Assert.That(builder.ToString()).IsEqualTo("{" + Environment.NewLine);
     }
 
     [Test]
