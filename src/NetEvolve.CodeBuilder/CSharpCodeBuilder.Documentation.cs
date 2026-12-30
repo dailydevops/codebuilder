@@ -13,7 +13,7 @@ public partial class CSharpCodeBuilder
     /// <remarks>If the content is null or empty, the method returns without appending anything.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendXmlDoc(string? content) =>
-        string.IsNullOrEmpty(content) ? this : EnsureNewLineForXmlDoc().Append("/// ").AppendLine(content);
+        string.IsNullOrEmpty(content) ? this : EnsureNewLineForXmlDoc().Append("/// ").AppendLine(SingleLine(content));
 
     /// <summary>
     /// Appends an XML documentation summary element.
@@ -31,7 +31,7 @@ public partial class CSharpCodeBuilder
         return EnsureNewLineForXmlDoc()
             .AppendLine("/// <summary>")
             .Append("/// ")
-            .AppendLine(summary)
+            .AppendLine(SingleLine(summary))
             .AppendLine("/// </summary>");
     }
 
@@ -50,10 +50,15 @@ public partial class CSharpCodeBuilder
 
         CSharpCodeBuilder? builder = null;
 
-        foreach (var line in summaryLines.Where(l => !string.IsNullOrEmpty(l)))
+        foreach (var line in summaryLines)
         {
+            if (string.IsNullOrEmpty(line))
+            {
+                continue;
+            }
+
             builder ??= EnsureNewLineForXmlDoc().AppendLine("/// <summary>");
-            builder = builder.Append("/// ").AppendLine(line);
+            builder = builder.Append("/// ").AppendLine(SingleLine(line));
         }
 
         return builder?.AppendLine("/// </summary>") ?? this;
@@ -75,9 +80,9 @@ public partial class CSharpCodeBuilder
 
         return EnsureNewLineForXmlDoc()
             .Append("/// <param name=\"")
-            .Append(paramName)
+            .Append(SingleLine(paramName))
             .Append("\">")
-            .Append(description)
+            .Append(SingleLine(description))
             .AppendLine("</param>");
     }
 
@@ -116,7 +121,10 @@ public partial class CSharpCodeBuilder
             return this;
         }
 
-        return EnsureNewLineForXmlDoc().Append("/// <returns>").Append(description).AppendLine("</returns>");
+        return EnsureNewLineForXmlDoc()
+            .Append("/// <returns>")
+            .Append(SingleLine(description))
+            .AppendLine("</returns>");
     }
 
     /// <summary>
@@ -135,7 +143,7 @@ public partial class CSharpCodeBuilder
         return EnsureNewLineForXmlDoc()
             .AppendLine("/// <remarks>")
             .Append("/// ")
-            .AppendLine(remarks)
+            .AppendLine(SingleLine(remarks))
             .AppendLine("/// </remarks>");
     }
 
@@ -154,10 +162,15 @@ public partial class CSharpCodeBuilder
 
         CSharpCodeBuilder? builder = null;
 
-        foreach (var line in remarksLines.Where(l => !string.IsNullOrEmpty(l)))
+        foreach (var line in remarksLines)
         {
+            if (string.IsNullOrEmpty(line))
+            {
+                continue;
+            }
+
             builder ??= EnsureNewLineForXmlDoc().AppendLine("/// <remarks>");
-            builder = builder.Append("/// ").AppendLine(line);
+            builder = builder.Append("/// ").AppendLine(SingleLine(line));
         }
 
         return builder?.AppendLine("/// </remarks>") ?? this;
@@ -179,9 +192,9 @@ public partial class CSharpCodeBuilder
 
         return EnsureNewLineForXmlDoc()
             .Append("/// <exception cref=\"")
-            .Append(exceptionType)
+            .Append(SingleLine(exceptionType))
             .Append("\">")
-            .Append(description)
+            .Append(SingleLine(description))
             .AppendLine("</exception>");
     }
 
@@ -234,7 +247,7 @@ public partial class CSharpCodeBuilder
         return EnsureNewLineForXmlDoc()
             .AppendLine("/// <example>")
             .Append("/// ")
-            .AppendLine(example)
+            .AppendLine(SingleLine(example))
             .AppendLine("/// </example>");
     }
 
@@ -253,10 +266,15 @@ public partial class CSharpCodeBuilder
 
         CSharpCodeBuilder? builder = null;
 
-        foreach (var line in exampleLines.Where(l => !string.IsNullOrEmpty(l)))
+        foreach (var line in exampleLines)
         {
+            if (string.IsNullOrEmpty(line))
+            {
+                continue;
+            }
+
             builder ??= EnsureNewLineForXmlDoc().AppendLine("/// <example>");
-            builder = builder.Append("/// ").AppendLine(line);
+            builder = builder.Append("/// ").AppendLine(SingleLine(line));
         }
 
         return builder?.AppendLine("/// </example>") ?? this;
@@ -280,7 +298,7 @@ public partial class CSharpCodeBuilder
             .Append("/// <see ")
             .Append(isHref ? "href" : "cref")
             .Append("=\"")
-            .Append(cref)
+            .Append(SingleLine(cref))
             .AppendLine("\"/>");
     }
 
@@ -302,7 +320,7 @@ public partial class CSharpCodeBuilder
             .Append("/// <seealso ")
             .Append(isHref ? "href" : "cref")
             .Append("=\"")
-            .Append(cref)
+            .Append(SingleLine(cref))
             .AppendLine("\"/>");
     }
 
@@ -319,7 +337,7 @@ public partial class CSharpCodeBuilder
             return this;
         }
 
-        return EnsureNewLineForXmlDoc().Append("/// <value>").Append(description).AppendLine("</value>");
+        return EnsureNewLineForXmlDoc().Append("/// <value>").Append(SingleLine(description)).AppendLine("</value>");
     }
 
     /// <summary>
@@ -338,9 +356,9 @@ public partial class CSharpCodeBuilder
 
         return EnsureNewLineForXmlDoc()
             .Append("/// <typeparam name=\"")
-            .Append(paramName)
+            .Append(SingleLine(paramName))
             .Append("\">")
-            .Append(description)
+            .Append(SingleLine(description))
             .AppendLine("</typeparam>");
     }
 
@@ -375,7 +393,7 @@ public partial class CSharpCodeBuilder
     public CSharpCodeBuilder AppendXmlDocInheritDoc(string? cref = null) =>
         string.IsNullOrEmpty(cref)
             ? EnsureNewLineForXmlDoc().AppendLine("/// <inheritdoc />")
-            : EnsureNewLineForXmlDoc().Append("/// <inheritdoc cref=\"").Append(cref).AppendLine("\" />");
+            : EnsureNewLineForXmlDoc().Append("/// <inheritdoc cref=\"").Append(SingleLine(cref)).AppendLine("\" />");
 
     /// <summary>
     /// Appends a custom XML documentation element.
@@ -396,11 +414,11 @@ public partial class CSharpCodeBuilder
             return this;
         }
 
-        var docBuilder = EnsureNewLineForXmlDoc().Append("/// <").Append(elementName);
+        var docBuilder = EnsureNewLineForXmlDoc().Append("/// <").Append(SingleLine(elementName));
 
         if (!string.IsNullOrEmpty(attributes))
         {
-            _ = docBuilder.Append(' ').Append(attributes);
+            _ = docBuilder.Append(' ').Append(SingleLine(attributes));
         }
 
         if (string.IsNullOrEmpty(content))
@@ -408,7 +426,12 @@ public partial class CSharpCodeBuilder
             return docBuilder.AppendLine(" />");
         }
 
-        return docBuilder.Append(">").Append(content).Append("</").Append(elementName).AppendLine(">");
+        return docBuilder
+            .Append(">")
+            .Append(SingleLine(content))
+            .Append("</")
+            .Append(SingleLine(elementName))
+            .AppendLine(">");
     }
 
     /// <summary>
@@ -421,4 +444,8 @@ public partial class CSharpCodeBuilder
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private CSharpCodeBuilder EnsureNewLineForXmlDoc() => AppendLineIf(Length > 0 && !_isNewline);
+
+    // C# also ends a single-line comment at these characters, so text containing them would compile as code.
+    private static string? SingleLine(string? text) =>
+        text?.Replace('\u0085', ' ').Replace('\u2028', ' ').Replace('\u2029', ' ');
 }

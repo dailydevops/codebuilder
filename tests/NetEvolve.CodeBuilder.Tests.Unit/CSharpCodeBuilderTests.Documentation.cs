@@ -1088,4 +1088,83 @@ public partial class CSharpCodeBuilderTests
 
         _ = await Assert.That(result).IsEqualTo(expected);
     }
+
+    [Test]
+    [Arguments("\u0085")]
+    [Arguments("\u2028")]
+    [Arguments("\u2029")]
+    public async Task AppendXmlDoc_UnicodeLineTerminator_Should_StayInsideComment(string separator)
+    {
+        var text = "a" + separator + "b";
+        var builder = new CSharpCodeBuilder();
+
+        _ = builder
+            .AppendXmlDoc(text)
+            .AppendXmlDocSummary(text)
+            .AppendXmlDocSummary([text])
+            .AppendXmlDocParam(text, text)
+            .AppendXmlDocReturns(text)
+            .AppendXmlDocRemarks(text)
+            .AppendXmlDocRemarks([text])
+            .AppendXmlDocException(text, text)
+            .AppendXmlDocExample(text)
+            .AppendXmlDocExample([text])
+            .AppendXmlDocSee(text)
+            .AppendXmlDocSeeAlso(text)
+            .AppendXmlDocValue(text)
+            .AppendXmlDocTypeParam(text, text)
+            .AppendXmlDocInheritDoc(text)
+            .AppendXmlDocCustomElement(text)
+            .AppendXmlDocCustomElement(text, text, text);
+
+        // C# ends a single-line comment at U+0085, U+2028 and U+2029 as well.
+        var lines = builder
+            .ToString()
+            .Split(['\r', '\n', '\u0085', '\u2028', '\u2029'], StringSplitOptions.RemoveEmptyEntries);
+        foreach (var line in lines)
+        {
+            _ = await Assert.That(line.StartsWith("///", StringComparison.Ordinal)).IsTrue();
+        }
+    }
+
+    [Test]
+    public async Task AppendXmlDoc_EnumerableOverloads_Should_NotAllocate()
+    {
+        var builder = new CSharpCodeBuilder(1 << 20);
+        var lines = new ReusableLines("first", "", "second");
+        _ = builder.AppendXmlDocSummary(lines).AppendXmlDocRemarks(lines).AppendXmlDocExample(lines);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+
+        for (var i = 0; i < 100; i++)
+        {
+            _ = builder.AppendXmlDocSummary(lines).AppendXmlDocRemarks(lines).AppendXmlDocExample(lines);
+        }
+
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        _ = await Assert.That(allocated).IsEqualTo(0L);
+    }
+
+    // Is its own enumerator, so that every measured byte comes from the builder.
+    private sealed class ReusableLines(params string[] lines) : IEnumerable<string>, IEnumerator<string>
+    {
+        private int _index = -1;
+
+        public string Current => lines[_index];
+
+        object System.Collections.IEnumerator.Current => Current;
+
+        public IEnumerator<string> GetEnumerator()
+        {
+            Reset();
+            return this;
+        }
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+
+        public bool MoveNext() => ++_index < lines.Length;
+
+        public void Reset() => _index = -1;
+
+        public void Dispose() { }
+    }
 }

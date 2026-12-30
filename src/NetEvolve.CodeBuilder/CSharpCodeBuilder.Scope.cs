@@ -5,13 +5,14 @@ using System;
 public partial class CSharpCodeBuilder
 {
     /// <summary>
-    /// Creates a scope that automatically manages indentation levels.
+    /// Creates a scope that emits an opening brace and a closing brace and indents the content between them.
     /// </summary>
-    /// <returns>A <see cref="ScopeHandler"/> that increments indentation on creation and decrements on disposal.</returns>
+    /// <returns>An <see cref="IDisposable"/> that appends the closing brace when disposed.</returns>
     /// <remarks>
-    /// The returned scope handler implements <see cref="IDisposable"/> and is designed for use with
-    /// the 'using' statement. When the scope is created, indentation is incremented by one level.
-    /// When the scope is disposed (at the end of the using block), indentation is decremented.
+    /// The returned object is designed for use with the 'using' statement. When the scope is created,
+    /// an opening brace followed by a line break is appended and indentation is incremented by one level.
+    /// When the scope is disposed (at the end of the using block), indentation is decremented and a closing
+    /// brace followed by a line break is appended.
     /// </remarks>
     /// <example>
     /// <code>
@@ -24,15 +25,16 @@ public partial class CSharpCodeBuilder
     public IDisposable Scope() => new ScopeHandler(this);
 
     /// <summary>
-    /// Appends a line of text and creates a scope that automatically manages indentation levels with braces.
+    /// Appends a line of text and creates a scope that emits an opening brace and a closing brace and indents the content between them.
     /// </summary>
     /// <param name="value">The string value to append before creating the scope. Can be <see langword="null"/>.</param>
-    /// <returns>A <see cref="ScopeHandler"/> that appends an opening brace, increments indentation on creation, and appends a closing brace with decremented indentation on disposal.</returns>
+    /// <returns>An <see cref="IDisposable"/> that appends the closing brace when disposed.</returns>
     /// <remarks>
     /// This method combines <see cref="AppendLine(string?)"/> with <see cref="Scope()"/> functionality.
     /// The returned scope handler implements <see cref="IDisposable"/> and is designed for use with the using statement.
-    /// When the scope is created, an opening brace is appended and indentation is incremented by one level.
-    /// When the scope is disposed, indentation is decremented and a closing brace is appended.
+    /// When the scope is created, an opening brace followed by a line break is appended and indentation is
+    /// incremented by one level. When the scope is disposed, indentation is decremented and a closing brace
+    /// followed by a line break is appended.
     /// </remarks>
     /// <example>
     /// <code>
@@ -50,20 +52,22 @@ public partial class CSharpCodeBuilder
     }
 
     /// <summary>
-    /// A disposable class that manages indentation scope for a <see cref="CSharpCodeBuilder"/>.
+    /// A disposable class that manages a brace-delimited, indented scope for a <see cref="CSharpCodeBuilder"/>.
     /// </summary>
     /// <remarks>
-    /// This class increments the indentation level when created and decrements it when disposed.
-    /// It is designed to work with the 'using' statement to provide automatic indentation management.
+    /// This class appends an opening brace and increments the indentation level when created, and decrements
+    /// the indentation level and appends a closing brace when disposed.
+    /// It is designed to work with the 'using' statement.
     /// </remarks>
     private sealed class ScopeHandler : IDisposable
     {
         private readonly CSharpCodeBuilder _builder;
+        private bool _disposed;
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="ScopeHandler"/> class and increments the indentation level.
+        /// Initializes a new instance of the <see cref="ScopeHandler"/> class, appends an opening brace and increments the indentation level.
         /// </summary>
-        /// <param name="builder">The <see cref="CSharpCodeBuilder"/> instance to manage indentation for.</param>
+        /// <param name="builder">The <see cref="CSharpCodeBuilder"/> instance to manage the scope for.</param>
         internal ScopeHandler(CSharpCodeBuilder builder)
         {
             _builder = builder;
@@ -71,11 +75,21 @@ public partial class CSharpCodeBuilder
         }
 
         /// <summary>
-        /// Decrements the indentation level when the scope is disposed.
+        /// Decrements the indentation level and appends a closing brace.
         /// </summary>
         /// <remarks>
         /// This method is called automatically when the 'using' statement block ends.
+        /// Subsequent calls have no effect.
         /// </remarks>
-        public void Dispose() => _ = _builder.Append('}');
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            _ = _builder.Append('}');
+        }
     }
 }

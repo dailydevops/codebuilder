@@ -14,9 +14,12 @@ public partial class CSharpCodeBuilder
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="format"/> is <see langword="null"/>.</exception>
     /// <exception cref="FormatException">Thrown when <paramref name="format"/> is invalid or the index of a format item is greater than zero.</exception>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public CSharpCodeBuilder AppendFormat(string format, object? arg0) =>
-        AppendFormat(CultureInfo.InvariantCulture, format, arg0);
+    public CSharpCodeBuilder AppendFormat(string format, object? arg0)
+    {
+        EnsureIndented();
+        _ = _builder.AppendFormat(CultureInfo.InvariantCulture, format, arg0);
+        return this;
+    }
 
     /// <summary>
     /// Appends a formatted string to the current builder using invariant culture.
@@ -60,10 +63,7 @@ public partial class CSharpCodeBuilder
             return this;
         }
 
-        EnsureIndented();
-        _ = _builder.Append(formattable.ToString(CultureInfo.InvariantCulture));
-        TrackLineBreak();
-        return this;
+        return AppendFormat(CultureInfo.InvariantCulture, formattable.Format, formattable.GetArguments());
     }
 
     /// <summary>
@@ -75,8 +75,7 @@ public partial class CSharpCodeBuilder
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="format"/> is <see langword="null"/>.</exception>
     /// <exception cref="FormatException">Thrown when <paramref name="format"/> is invalid or the index of a format item is greater than zero.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public CSharpCodeBuilder AppendLineFormat(string format, object? arg0) =>
-        AppendFormat(CultureInfo.InvariantCulture, format, arg0).AppendLine();
+    public CSharpCodeBuilder AppendLineFormat(string format, object? arg0) => AppendFormat(format, arg0).AppendLine();
 
     /// <summary>
     /// Appends a formatted string followed by a line terminator to the current builder using invariant culture.

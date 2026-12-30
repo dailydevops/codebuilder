@@ -705,4 +705,56 @@ public partial class CSharpCodeBuilderTests
 
         _ = await Assert.That(result).IsEqualTo(builder);
     }
+
+    [Test]
+    public async Task AppendFormat_SingleArgument_Should_NotAllocateParamsArray()
+    {
+        var builder = new CSharpCodeBuilder(1 << 20);
+        var arg = "x";
+        _ = builder.AppendFormat("{0}", arg);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+
+        for (var i = 0; i < 100; i++)
+        {
+            _ = builder.AppendFormat("{0}", arg);
+        }
+
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        _ = await Assert.That(allocated).IsEqualTo(0L);
+    }
+
+    [Test]
+    public async Task AppendLineFormat_SingleArgument_Should_NotAllocateParamsArray()
+    {
+        var builder = new CSharpCodeBuilder(1 << 20);
+        var arg = "x";
+        _ = builder.AppendLineFormat("{0}", arg);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+
+        for (var i = 0; i < 100; i++)
+        {
+            _ = builder.AppendLineFormat("{0}", arg);
+        }
+
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        _ = await Assert.That(allocated).IsEqualTo(0L);
+    }
+
+    [Test]
+    public async Task AppendFormat_FormattableString_Should_NotAllocateResultString()
+    {
+        var builder = new CSharpCodeBuilder(1 << 20);
+        var text = "x";
+        FormattableString formattable = $"value: {text}";
+        _ = builder.AppendFormat(formattable);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+
+        for (var i = 0; i < 100; i++)
+        {
+            _ = builder.AppendFormat(formattable);
+        }
+
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        _ = await Assert.That(allocated).IsEqualTo(0L);
+    }
 }
