@@ -157,14 +157,39 @@ public partial class CSharpCodeBuilderTests
     }
 
     [Test]
-    public async Task AppendInterpolated_NullValue_Should_AppendNothing()
+    public async Task AppendInterpolated_NullValue_Should_AppendOnlyAlignmentPadding()
     {
         var builder = new CSharpCodeBuilder();
         string? value = null;
 
         _ = builder.AppendInterpolated($"a{value}b{value, 6}c");
 
-        _ = await Assert.That(builder.ToString()).IsEqualTo("abc");
+        _ = await Assert.That(builder.ToString()).IsEqualTo("ab      c");
+    }
+
+    [Test]
+    [Arguments(5, "[     ]")]
+    [Arguments(-5, "[     ]")]
+    public async Task AppendInterpolated_NullWithAlignment_Should_PadLikeStringFormat(int alignment, string expected)
+    {
+        var builder = new CSharpCodeBuilder();
+        string? value = null;
+
+        _ = alignment > 0 ? builder.AppendInterpolated($"[{value, 5}]") : builder.AppendInterpolated($"[{value, -5}]");
+
+        _ = await Assert.That(builder.ToString()).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task AppendInterpolated_NullWithZeroAlignment_Should_Not_Append_Indentation()
+    {
+        var builder = new CSharpCodeBuilder();
+        builder.IncrementIndent();
+        string? value = null;
+
+        _ = builder.AppendLine().AppendInterpolated($"{value, 0}");
+
+        _ = await Assert.That(builder.ToString()).IsEqualTo(Environment.NewLine);
     }
 }
 #endif
