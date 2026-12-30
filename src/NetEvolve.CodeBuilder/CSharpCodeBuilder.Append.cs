@@ -96,6 +96,7 @@ public partial class CSharpCodeBuilder
 
         EnsureIndented();
         _ = _builder.Append(value, startIndex, charCount);
+        TrackLineBreak();
         return this;
     }
 
@@ -114,6 +115,7 @@ public partial class CSharpCodeBuilder
 
         EnsureIndented();
         _ = _builder.Append(value);
+        TrackLineBreak();
         return this;
     }
 
@@ -134,6 +136,7 @@ public partial class CSharpCodeBuilder
 
         EnsureIndented();
         _ = _builder.Append(value, length);
+        TrackLineBreak();
         return this;
     }
 #pragma warning restore S6640 // Unsafe code is intentional to support pointer-based, high-performance overloads
@@ -153,6 +156,7 @@ public partial class CSharpCodeBuilder
 
         EnsureIndented();
         _ = _builder.Append(value);
+        TrackLineBreak();
         return this;
     }
 
@@ -173,6 +177,7 @@ public partial class CSharpCodeBuilder
 
         EnsureIndented();
         _ = _builder.Append(value.Slice(startIndex, count));
+        TrackLineBreak();
         return this;
     }
 
@@ -195,6 +200,7 @@ public partial class CSharpCodeBuilder
 #else
         _ = _builder.Append(value);
 #endif
+        TrackLineBreak();
         return this;
     }
 
@@ -220,6 +226,7 @@ public partial class CSharpCodeBuilder
 #else
         _ = _builder.Append(slice);
 #endif
+        TrackLineBreak();
         return this;
     }
 
@@ -240,6 +247,7 @@ public partial class CSharpCodeBuilder
 
         EnsureIndented();
         _ = _builder.Append(value, startIndex, count);
+        TrackLineBreak();
         return this;
     }
 
@@ -257,6 +265,8 @@ public partial class CSharpCodeBuilder
     /// <item><description><c>"}"</c> or <c>"]"</c> — the indentation level is decremented first; if the current position is mid-line, a line terminator is inserted before the character. The character is then appended with the new indentation level, followed by a line terminator. This behavior is consistent with <see cref="Append(char)"/>.</description></item>
     /// </list>
     /// All other strings are appended after applying the current indentation at the start of a new line.
+    /// The text is appended unchanged; embedded lines are not indented. If it ends with a line break, the next append
+    /// is indented. The other text, format and interpolation overloads behave the same way.
     /// </remarks>
     public CSharpCodeBuilder Append(string? value)
     {
@@ -281,6 +291,7 @@ public partial class CSharpCodeBuilder
 
         EnsureIndented();
         _ = _builder.Append(value);
+        TrackLineBreak();
 
         if (value is "{" or "[")
         {

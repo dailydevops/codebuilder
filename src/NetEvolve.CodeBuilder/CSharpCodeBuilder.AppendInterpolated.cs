@@ -45,6 +45,7 @@ public partial class CSharpCodeBuilder
         if (!string.IsNullOrEmpty(value))
         {
             _ = _builder.Append(value);
+            TrackLineBreak();
         }
     }
 
@@ -53,6 +54,7 @@ public partial class CSharpCodeBuilder
         if (!value.IsEmpty)
         {
             _ = _builder.Append(value);
+            TrackLineBreak();
         }
     }
 }

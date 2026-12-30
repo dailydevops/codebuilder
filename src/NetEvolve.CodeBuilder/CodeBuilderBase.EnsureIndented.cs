@@ -32,6 +32,12 @@ public partial class CodeBuilderBase
     }
 
     /// <summary>
+    /// Records whether the builder ends with a line break, so that the next append is indented.
+    /// </summary>
+    private protected void TrackLineBreak() =>
+        _isNewline = _builder.Length == 0 || _builder[_builder.Length - 1] is '\r' or '\n';
+
+    /// <summary>
     /// Increments the indentation level by one.
     /// </summary>
     /// <remarks>

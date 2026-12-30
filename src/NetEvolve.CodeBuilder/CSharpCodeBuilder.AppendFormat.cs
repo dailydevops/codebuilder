@@ -18,6 +18,7 @@ public partial class CSharpCodeBuilder
     {
         EnsureIndented();
         _ = _builder.AppendFormat(CultureInfo.InvariantCulture, format, arg0);
+        TrackLineBreak();
         return this;
     }
 
@@ -46,6 +47,7 @@ public partial class CSharpCodeBuilder
     {
         EnsureIndented();
         _ = _builder.AppendFormat(provider, format, args);
+        TrackLineBreak();
         return this;
     }
 
