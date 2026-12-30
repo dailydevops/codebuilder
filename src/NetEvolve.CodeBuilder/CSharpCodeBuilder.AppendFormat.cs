@@ -62,9 +62,7 @@ public partial class CSharpCodeBuilder
             return this;
         }
 
-        EnsureIndented();
-        _ = _builder.Append(formattable.ToString(CultureInfo.InvariantCulture));
-        return this;
+        return AppendFormat(CultureInfo.InvariantCulture, formattable.Format, formattable.GetArguments());
     }
 
     /// <summary>

@@ -739,4 +739,22 @@ public partial class CSharpCodeBuilderTests
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         _ = await Assert.That(allocated).IsEqualTo(0L);
     }
+
+    [Test]
+    public async Task AppendFormat_FormattableString_Should_NotAllocateResultString()
+    {
+        var builder = new CSharpCodeBuilder(1 << 20);
+        var text = "x";
+        FormattableString formattable = $"value: {text}";
+        _ = builder.AppendFormat(formattable);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+
+        for (var i = 0; i < 100; i++)
+        {
+            _ = builder.AppendFormat(formattable);
+        }
+
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        _ = await Assert.That(allocated).IsEqualTo(0L);
+    }
 }
