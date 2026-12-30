@@ -6,7 +6,7 @@ using System.Globalization;
 public partial class CSharpCodeBuilderTests
 {
     [Test]
-#pragma warning disable CA1305, MA0011 // Culture is intentionally omitted on some calls to exercise the convenience overloads
+#pragma warning disable CA1305 // Culture is intentionally omitted on some calls to exercise the convenience overloads
     public async Task GenerateFormattedMembers_Should_ProduceCorrectOutput()
     {
         var index = 3;
@@ -35,7 +35,7 @@ public partial class CSharpCodeBuilderTests
 
         _ = await Verify(result).ConfigureAwait(false);
     }
-#pragma warning restore CA1305, MA0011
+#pragma warning restore CA1305
 
     [Test]
     public async Task GenerateFormattedMembers_WithNullFormattable_Should_OnlyAppendLineTerminator()
