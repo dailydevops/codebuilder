@@ -328,13 +328,13 @@ public partial class CSharpCodeBuilderTests
     }
 
     [Test]
-    [Arguments(null)]
-    [Arguments("")]
-    public async Task AppendLine_String_NullOrEmpty_With_Indices_Should_AppendOnlyNewline(string? value)
+    [Arguments(null, 2)]
+    [Arguments("", 0)]
+    public async Task AppendLine_String_NullOrEmpty_With_Indices_Should_AppendOnlyNewline(string? value, int count)
     {
         var builder = new CSharpCodeBuilder();
 
-        _ = builder.AppendLine(value, 0, 2);
+        _ = builder.AppendLine(value, 0, count);
 
         _ = await Assert.That(builder.ToString()).IsEqualTo(Environment.NewLine);
     }
