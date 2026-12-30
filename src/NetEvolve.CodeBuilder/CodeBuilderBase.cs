@@ -1,5 +1,6 @@
 namespace NetEvolve.CodeBuilder;
 
+using System;
 using System.Text;
 
 /// <summary>
@@ -14,6 +15,7 @@ public abstract partial class CodeBuilderBase
     private protected readonly StringBuilder _builder;
     private protected int _indentLevel;
     private protected bool _isNewline = true;
+    private string _newLine = Environment.NewLine;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CodeBuilderBase"/> class.
@@ -43,4 +45,32 @@ public abstract partial class CodeBuilderBase
     /// </summary>
     /// <value><see langword="true"/> to use tabs for indentation; <see langword="false"/> to use spaces.</value>
     public bool UseTabs { get; set; }
+
+    /// <summary>
+    /// Gets or sets the line terminator that the builder writes.
+    /// </summary>
+    /// <value>
+    /// <c>"\n"</c>, <c>"\r\n"</c> or <c>"\r"</c>. The default is <see cref="Environment.NewLine"/>.
+    /// </value>
+    /// <remarks>
+    /// Set a fixed value to get the same output on every operating system. The value applies to line breaks written after
+    /// it is set. Line breaks inside longer appended text are not changed.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException">Thrown when the value is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">Thrown when the value is not one of the supported line terminators.</exception>
+    public string NewLine
+    {
+        get => _newLine;
+        set =>
+            _newLine = value switch
+            {
+                // The indentation tracking relies on a line that ends with '\r' or '\n'.
+                "\n" or "\r\n" or "\r" => value,
+                null => throw new ArgumentNullException(nameof(value)),
+                _ => throw new ArgumentException(
+                    "The line terminator must be a line feed, a carriage return, or both.",
+                    nameof(value)
+                ),
+            };
+    }
 }

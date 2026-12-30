@@ -10,13 +10,13 @@ public partial class CSharpCodeBuilder
     /// </summary>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
     /// <remarks>
-    /// This method appends the default line terminator for the current environment and sets the internal state
+    /// This method appends <see cref="CodeBuilderBase.NewLine"/> and sets the internal state
     /// to indicate that the next character will be at the beginning of a new line.
     /// </remarks>
     public CSharpCodeBuilder AppendLine()
     {
         EnsureIndented(true);
-        _ = _builder.AppendLine();
+        _ = _builder.Append(NewLine);
         _isNewline = true;
         return this;
     }
