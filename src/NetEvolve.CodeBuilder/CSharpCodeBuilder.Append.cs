@@ -26,6 +26,15 @@ public partial class CSharpCodeBuilder
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="repeatCount"/> is less than zero.</exception>
     public CSharpCodeBuilder Append(char value, int repeatCount)
     {
+#if NET8_0_OR_GREATER
+        ArgumentOutOfRangeException.ThrowIfNegative(repeatCount);
+#else
+        if (repeatCount < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(repeatCount));
+        }
+#endif
+
         EnsureIndented();
         _ = _builder.Append(value, repeatCount);
         return this;
@@ -98,6 +107,7 @@ public partial class CSharpCodeBuilder
             return this;
         }
 
+        ThrowIfInvalidRange(value.Length, startIndex, charCount, nameof(charCount));
         EnsureIndented();
         _ = _builder.Append(value, startIndex, charCount);
         TrackLineBreak();
@@ -179,8 +189,9 @@ public partial class CSharpCodeBuilder
             return this;
         }
 
+        var slice = value.Slice(startIndex, count);
         EnsureIndented();
-        _ = _builder.Append(value.Slice(startIndex, count));
+        _ = _builder.Append(slice);
         TrackLineBreak();
         return this;
     }
@@ -249,6 +260,7 @@ public partial class CSharpCodeBuilder
             return this;
         }
 
+        ThrowIfInvalidRange(value!.Length, startIndex, count, nameof(count));
         EnsureIndented();
         _ = _builder.Append(value, startIndex, count);
         TrackLineBreak();
@@ -308,5 +320,19 @@ public partial class CSharpCodeBuilder
         }
 
         return this;
+    }
+
+    // Validate before EnsureIndented, so a rejected call leaves the builder unmodified.
+    private static void ThrowIfInvalidRange(int length, int startIndex, int count, string countName)
+    {
+        if (startIndex < 0 || startIndex > length)
+        {
+            throw new ArgumentOutOfRangeException(nameof(startIndex));
+        }
+
+        if (count < 0 || count > length - startIndex)
+        {
+            throw new ArgumentOutOfRangeException(countName);
+        }
     }
 }
