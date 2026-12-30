@@ -333,7 +333,7 @@ public partial class CSharpCodeBuilderTests
 
         _ = builder.AppendLineIf(true, '{');
 
-        _ = await Assert.That(builder.ToString()).IsEqualTo("{" + Environment.NewLine + Environment.NewLine);
+        _ = await Assert.That(builder.ToString()).IsEqualTo("{" + Environment.NewLine);
     }
 
     [Test]
@@ -556,5 +556,18 @@ public partial class CSharpCodeBuilderTests
         _ = builder.AppendLineIf(false, "hello".AsSpan(), 1, 3);
 
         _ = await Assert.That(builder.ToString()).IsEqualTo(string.Empty);
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task AppendLineIf_String_With_Indices_Should_Append_Subset_Only_When_True(bool condition)
+    {
+        var builder = new CSharpCodeBuilder(10);
+
+        var result = builder.AppendLineIf(condition, "hello", 1, 3);
+
+        _ = await Assert.That(result).IsEqualTo(builder);
+        _ = await Assert.That(builder.ToString()).IsEqualTo(condition ? "ell" + Environment.NewLine : string.Empty);
     }
 }

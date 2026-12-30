@@ -285,7 +285,8 @@ public partial class CSharpCodeBuilderTests
         var result = builder.ToString().Replace("\r\n", "\n", StringComparison.Ordinal);
         var expected = """
             {
-                    Extra indented}
+                    Extra indented
+            }
 
             """.Replace("\r\n", "\n", StringComparison.Ordinal);
         _ = await Assert.That(result).IsEqualTo(expected);
@@ -305,7 +306,8 @@ public partial class CSharpCodeBuilderTests
         var expected = """
             public class MyClass
             {
-                    // Extra indented comment}
+                    // Extra indented comment
+            }
 
             """.Replace("\r\n", "\n", StringComparison.Ordinal);
         _ = await Assert.That(result).IsEqualTo(expected);

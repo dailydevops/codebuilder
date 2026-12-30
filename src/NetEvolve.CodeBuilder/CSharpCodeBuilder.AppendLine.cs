@@ -26,9 +26,26 @@ public partial class CSharpCodeBuilder
     /// </summary>
     /// <param name="value">The string to append.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
+    /// <remarks>
+    /// If the string is null or empty, only the line terminator is appended.
+    /// For <c>"{"</c>, <c>"}"</c>, <c>"["</c> and <c>"]"</c> no second line terminator is added, because
+    /// <see cref="Append(string?)"/> already ends the line.
+    /// </remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public CSharpCodeBuilder AppendLine(string? value) =>
+        value is "{" or "}" or "[" or "]" ? Append(value) : Append(value).AppendLine();
+
+    /// <summary>
+    /// Appends a subset of a string followed by a line terminator to the current builder.
+    /// </summary>
+    /// <param name="value">The string to append.</param>
+    /// <param name="startIndex">The starting position in the string.</param>
+    /// <param name="charCount">The number of characters to append.</param>
+    /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
     /// <remarks>If the string is null or empty, only the line terminator is appended.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public CSharpCodeBuilder AppendLine(string? value) => Append(value).AppendLine();
+    public CSharpCodeBuilder AppendLine(string? value, int startIndex, int charCount) =>
+        Append(value, startIndex, charCount).AppendLine();
 
     /// <summary>
     /// Appends a read-only memory of characters followed by a line terminator to the current builder.
@@ -110,8 +127,13 @@ public partial class CSharpCodeBuilder
     /// </summary>
     /// <param name="value">The character to append.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
+    /// <remarks>
+    /// For <c>'{'</c>, <c>'}'</c>, <c>'['</c> and <c>']'</c> no second line terminator is added, because
+    /// <see cref="Append(char)"/> already ends the line.
+    /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public CSharpCodeBuilder AppendLine(char value) => Append(value).AppendLine();
+    public CSharpCodeBuilder AppendLine(char value) =>
+        value is '{' or '}' or '[' or ']' ? Append(value) : Append(value).AppendLine();
 
     /// <summary>
     /// Appends a character repeated a specified number of times followed by a line terminator to the current builder.

@@ -26,6 +26,15 @@ public partial class CSharpCodeBuilder
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="repeatCount"/> is less than zero.</exception>
     public CSharpCodeBuilder Append(char value, int repeatCount)
     {
+#if NET8_0_OR_GREATER
+        ArgumentOutOfRangeException.ThrowIfNegative(repeatCount);
+#else
+        if (repeatCount < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(repeatCount));
+        }
+#endif
+
         EnsureIndented();
         _ = _builder.Append(value, repeatCount);
         return this;
@@ -42,7 +51,7 @@ public partial class CSharpCodeBuilder
     /// <item><description><c>'\0'</c> — ignored; the method returns without appending.</description></item>
     /// <item><description><c>'\n'</c> or <c>'\r'</c> — treated as a line terminator; equivalent to calling <see cref="AppendLine()"/>.</description></item>
     /// <item><description><c>'{'</c> or <c>'['</c> — appended with the current indentation, then the indentation level is incremented and a line terminator is added.</description></item>
-    /// <item><description><c>'}'</c> or <c>']'</c> — the indentation level is decremented first, then the character is appended with the new indentation level, followed by a line terminator.</description></item>
+    /// <item><description><c>'}'</c> or <c>']'</c> — the indentation level is decremented first; if the current position is mid-line, a line terminator is inserted before the character. The character is then appended with the new indentation level, followed by a line terminator.</description></item>
     /// </list>
     /// All other characters are appended after applying the current indentation at the start of a new line.
     /// </remarks>
@@ -61,6 +70,10 @@ public partial class CSharpCodeBuilder
         if (value is '}' or ']')
         {
             DecrementIndent();
+            if (!_isNewline)
+            {
+                _ = AppendLine(); // Ensure we start a new line before the closing brace
+            }
         }
 
         EnsureIndented();
@@ -94,6 +107,7 @@ public partial class CSharpCodeBuilder
             return this;
         }
 
+        ThrowIfInvalidRange(value.Length, startIndex, charCount, nameof(charCount));
         EnsureIndented();
         _ = _builder.Append(value, startIndex, charCount);
         TrackLineBreak();
@@ -175,8 +189,9 @@ public partial class CSharpCodeBuilder
             return this;
         }
 
+        var slice = value.Slice(startIndex, count);
         EnsureIndented();
-        AppendChars(value.Slice(startIndex, count).Span);
+        AppendChars(slice.Span);
         TrackLineBreak();
         return this;
     }
@@ -237,6 +252,7 @@ public partial class CSharpCodeBuilder
             return this;
         }
 
+        ThrowIfInvalidRange(value!.Length, startIndex, count, nameof(count));
         EnsureIndented();
         _ = _builder.Append(value, startIndex, count);
         TrackLineBreak();
@@ -312,4 +328,18 @@ public partial class CSharpCodeBuilder
 #else
     private void AppendChars(ReadOnlySpan<char> value) => _ = _builder.Append(value);
 #endif
+
+    // Validate before EnsureIndented, so a rejected call leaves the builder unmodified.
+    private static void ThrowIfInvalidRange(int length, int startIndex, int count, string countName)
+    {
+        if (startIndex < 0 || startIndex > length)
+        {
+            throw new ArgumentOutOfRangeException(nameof(startIndex));
+        }
+
+        if (count < 0 || count > length - startIndex)
+        {
+            throw new ArgumentOutOfRangeException(countName);
+        }
+    }
 }
