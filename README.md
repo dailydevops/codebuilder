@@ -364,6 +364,8 @@ public string GenerateInterface(string interfaceName, List<MethodSignature> meth
 | `Append(char[], int, int)` | Appends a subset of a character array |
 | `Append(ReadOnlyMemory<char>)` | Appends read-only memory of characters |
 | `Append(ReadOnlyMemory<char>, int, int)` | Appends subset of read-only memory |
+| `Append(ReadOnlySpan<char>)` | Appends a read-only span of characters |
+| `Append(ReadOnlySpan<char>, int, int)` | Appends subset of a read-only span |
 | `Append(char*, int)` | Appends characters from unsafe pointer (unsafe context required) |
 | `AppendLine()` | Appends a line terminator |
 | `AppendLine(string)` | Appends a string followed by a line terminator |
@@ -375,6 +377,8 @@ public string GenerateInterface(string interfaceName, List<MethodSignature> meth
 | `AppendLine(char[], int, int)` | Appends a subset of character array followed by a line terminator |
 | `AppendLine(ReadOnlyMemory<char>)` | Appends read-only memory followed by a line terminator |
 | `AppendLine(ReadOnlyMemory<char>, int, int)` | Appends subset of read-only memory followed by a line terminator |
+| `AppendLine(ReadOnlySpan<char>)` | Appends a read-only span followed by a line terminator |
+| `AppendLine(ReadOnlySpan<char>, int, int)` | Appends subset of a read-only span followed by a line terminator |
 | `AppendLine(char*, int)` | Appends unsafe pointer characters followed by a line terminator |
 | `Clear()` | Removes all content from the builder |
 | `EnsureCapacity(int)` | Ensures the builder has at least the specified capacity |
@@ -401,6 +405,8 @@ public string GenerateInterface(string interfaceName, List<MethodSignature> meth
 | `AppendIf(bool, char[], int, int)` | Conditionally appends a subset of character array |
 | `AppendIf(bool, ReadOnlyMemory<char>)` | Conditionally appends read-only memory |
 | `AppendIf(bool, ReadOnlyMemory<char>, int, int)` | Conditionally appends subset of read-only memory |
+| `AppendIf(bool, ReadOnlySpan<char>)` | Conditionally appends a read-only span |
+| `AppendIf(bool, ReadOnlySpan<char>, int, int)` | Conditionally appends subset of a read-only span |
 | `AppendIf(bool, char*, int)` | Conditionally appends unsafe pointer characters |
 | `AppendLineIf(bool)` | Conditionally appends a line terminator |
 | `AppendLineIf(bool, string)` | Conditionally appends a string with line terminator |
@@ -412,6 +418,8 @@ public string GenerateInterface(string interfaceName, List<MethodSignature> meth
 | `AppendLineIf(bool, char[], int, int)` | Conditionally appends a subset of character array with line terminator |
 | `AppendLineIf(bool, ReadOnlyMemory<char>)` | Conditionally appends read-only memory with line terminator |
 | `AppendLineIf(bool, ReadOnlyMemory<char>, int, int)` | Conditionally appends subset of read-only memory with line terminator |
+| `AppendLineIf(bool, ReadOnlySpan<char>)` | Conditionally appends a read-only span with line terminator |
+| `AppendLineIf(bool, ReadOnlySpan<char>, int, int)` | Conditionally appends subset of a read-only span with line terminator |
 | `AppendLineIf(bool, char*, int)` | Conditionally appends unsafe pointer characters with line terminator |
 
 ### Format Methods
@@ -420,10 +428,30 @@ public string GenerateInterface(string interfaceName, List<MethodSignature> meth
 |--------|-------------|
 | `AppendFormat(string, object)` | Appends formatted string with single argument |
 | `AppendFormat(string, params object[])` | Appends formatted string with multiple arguments |
-| `AppendFormat(IFormatProvider, string, object)` | Appends formatted string with single argument and format provider |
-| `AppendFormat(IFormatProvider, string, object, object)` | Appends formatted string with two arguments and format provider |
-| `AppendFormat(IFormatProvider, string, object, object, object)` | Appends formatted string with three arguments and format provider |
 | `AppendFormat(IFormatProvider, string, params object[])` | Appends formatted string with multiple arguments and format provider |
+| `AppendFormat(FormattableString)` | Appends a formattable string |
+| `AppendLineFormat(string, object)` | Appends formatted string with single argument followed by a line terminator |
+| `AppendLineFormat(string, params object[])` | Appends formatted string with multiple arguments followed by a line terminator |
+| `AppendLineFormat(IFormatProvider, string, params object[])` | Appends formatted string with format provider followed by a line terminator |
+| `AppendLineFormat(FormattableString)` | Appends a formattable string followed by a line terminator |
+
+Overloads without an `IFormatProvider` use the invariant culture.
+
+### Interpolated String Methods
+
+Available in the .NET 8+ builds only, not in the .NET Standard builds.
+
+| Method | Description |
+|--------|-------------|
+| `AppendInterpolated($"...")` | Appends an interpolated string directly to the builder |
+| `AppendLineInterpolated($"...")` | Appends an interpolated string followed by a line terminator |
+
+```csharp
+var typeName = "string";
+builder.AppendLineInterpolated($"public {typeName} Name {{ get; set; }}");
+```
+
+Values are formatted with the invariant culture.
 
 ### XML Documentation Methods
 
@@ -436,6 +464,7 @@ public string GenerateInterface(string interfaceName, List<MethodSignature> meth
 | `AppendXmlDocParams(IEnumerable<(string, string)>)` | Appends multiple XML param elements |
 | `AppendXmlDocReturns(string)` | Appends an XML returns element |
 | `AppendXmlDocException(string, string)` | Appends an XML exception element |
+| `AppendXmlDocException<TException>(string)` | Appends an XML exception element for the given exception type |
 | `AppendXmlDocExceptions(IEnumerable<(string, string)>)` | Appends multiple XML exception elements |
 | `AppendXmlDocRemarks(string)` | Appends an XML remarks element |
 | `AppendXmlDocRemarks(IEnumerable<string>)` | Appends an XML remarks element with multiple lines |
@@ -444,14 +473,42 @@ public string GenerateInterface(string interfaceName, List<MethodSignature> meth
 | `AppendXmlDocValue(string)` | Appends an XML value element |
 | `AppendXmlDocTypeParam(string, string)` | Appends an XML typeparam element |
 | `AppendXmlDocTypeParams(IEnumerable<(string, string)>)` | Appends multiple XML typeparam elements |
-| `AppendXmlDocSee(string)` | Appends an XML see element |
-| `AppendXmlDocSeeAlso(string)` | Appends an XML seealso element |
+| `AppendXmlDocSee(string, bool)` | Appends an XML see element (`cref`, or `href` if `true`) |
+| `AppendXmlDocSeeAlso(string, bool)` | Appends an XML seealso element (`cref`, or `href` if `true`) |
 | `AppendXmlDocInheritDoc(string)` | Appends an XML inheritdoc element |
 | `AppendXmlDocCustomElement(string, string, string)` | Appends a custom XML documentation element |
 
+### Scope Methods
+
+| Method | Description |
+|--------|-------------|
+| `Scope()` | Appends `{` and increases the indentation; disposing the result appends `}` |
+| `ScopeLine(string)` | Appends a line of text, then opens a scope like `Scope()` |
+
+```csharp
+var builder = new CSharpCodeBuilder();
+
+using (builder.ScopeLine("public class MyClass"))
+{
+    builder.AppendLine("public string Name { get; set; }");
+}
+```
+
+**Output:**
+```csharp
+public class MyClass
+{
+    public string Name { get; set; }
+}
+```
+
 ### Indentation Methods
 
-**Note**: Indentation is handled automatically when appending `{` `}` `[` `]` characters. Manual indentation control methods are internal to the library and not directly accessible.
+| Method | Description |
+|--------|-------------|
+| `Indent()` | Appends one indentation unit (a tab or four spaces) without changing the indentation level |
+
+The indentation level changes automatically when you append `{`, `}`, `[` or `]` as a `char` or as a single-character `string`, and when you use `Scope()` or `ScopeLine(string)`. Braces inside longer strings, format strings and interpolated strings do not change the level.
 
 ## 🤝 Contributing
 
