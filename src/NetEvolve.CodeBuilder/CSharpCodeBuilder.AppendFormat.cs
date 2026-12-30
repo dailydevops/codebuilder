@@ -42,7 +42,9 @@ public partial class CSharpCodeBuilder
     public CSharpCodeBuilder AppendFormat(IFormatProvider? provider, string format, params object?[] args)
     {
         EnsureIndented();
+        var start = _builder.Length;
         _ = _builder.AppendFormat(provider, format, args);
+        IndentAppendedLines(start);
         return this;
     }
 
@@ -60,7 +62,9 @@ public partial class CSharpCodeBuilder
         }
 
         EnsureIndented();
+        var start = _builder.Length;
         _ = _builder.Append(formattable.ToString(CultureInfo.InvariantCulture));
+        IndentAppendedLines(start);
         return this;
     }
 

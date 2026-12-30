@@ -32,6 +32,29 @@ public partial class CodeBuilderBase
     }
 
     /// <summary>
+    /// Applies indentation to the lines of text appended since <paramref name="start"/> and tracks line breaks.
+    /// </summary>
+    /// <param name="start">The builder length before the text was appended.</param>
+    /// <remarks>Empty lines are not indented. A trailing line break marks the start of a new line.</remarks>
+    private protected void IndentAppendedLines(int start)
+    {
+        for (var i = start; i < _builder.Length; i++)
+        {
+            if (_builder[i] is '\r' or '\n')
+            {
+                _isNewline = true;
+            }
+            else if (_isNewline)
+            {
+                var length = _builder.Length;
+                _ = _builder.Insert(i, UseTabs ? "\t" : "    ", _indentLevel);
+                i += _builder.Length - length;
+                _isNewline = false;
+            }
+        }
+    }
+
+    /// <summary>
     /// Increments the indentation level by one.
     /// </summary>
     /// <remarks>

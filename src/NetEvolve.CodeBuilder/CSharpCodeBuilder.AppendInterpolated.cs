@@ -44,7 +44,9 @@ public partial class CSharpCodeBuilder
     {
         if (!string.IsNullOrEmpty(value))
         {
+            var start = _builder.Length;
             _ = _builder.Append(value);
+            IndentAppendedLines(start);
         }
     }
 
@@ -52,7 +54,9 @@ public partial class CSharpCodeBuilder
     {
         if (!value.IsEmpty)
         {
+            var start = _builder.Length;
             _ = _builder.Append(value);
+            IndentAppendedLines(start);
         }
     }
 }
