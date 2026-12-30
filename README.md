@@ -3,7 +3,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](../../LICENSE)
 [![NuGet](https://img.shields.io/nuget/v/NetEvolve.CodeBuilder.svg)](https://www.nuget.org/packages/NetEvolve.CodeBuilder/)
 
-**NetEvolve.CodeBuilder** is a high-performance, memory-efficient builder for creating C# code with proper indentation and formatting. Designed specifically for code generation scenarios, it provides an intuitive API with automatic indentation management and thread-safe operations.
+**NetEvolve.CodeBuilder** is a high-performance, memory-efficient builder for creating C# code with proper indentation and formatting. Designed specifically for code generation scenarios, it provides an intuitive API with automatic indentation management.
 
 ## 🎯 Overview
 
@@ -22,7 +22,6 @@ This package provides a powerful code building solution that simplifies the crea
 ### Automatic Indentation Management
 - Smart handling of opening and closing braces (`{`, `}`) and brackets (`[`, `]`)
 - Configurable indentation using spaces or tabs
-- Thread-safe indentation operations for multi-threaded scenarios
 
 ### High-Performance Architecture
 - Built on top of `StringBuilder` for optimal memory usage
