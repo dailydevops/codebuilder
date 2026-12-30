@@ -49,6 +49,13 @@ public ref struct CSharpInterpolatedStringHandler
             return;
         }
 
+        FormatOnStack(value, alignment, format);
+    }
+
+    // Separate method, so that the string path above does not pay for the stack buffer.
+    [SkipLocalsInit] // Only the written part of the buffer is read.
+    private void FormatOnStack<T>(T value, int alignment, string? format)
+    {
         // Format on the stack first: empty results must not trigger indentation.
         Span<char> buffer = stackalloc char[256];
         var handler = new MemoryExtensions.TryWriteInterpolatedStringHandler(
