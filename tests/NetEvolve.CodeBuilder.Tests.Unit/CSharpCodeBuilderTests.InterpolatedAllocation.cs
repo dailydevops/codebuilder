@@ -53,4 +53,16 @@ public partial class CSharpCodeBuilderTests
 
         _ = await Assert.That(builder.ToString()).IsEqualTo(Environment.NewLine);
     }
+
+    [Test]
+    public async Task AppendInterpolated_NonFormattableLargerThanStackBuffer_Should_Append_Completely()
+    {
+        var builder = new CSharpCodeBuilder();
+        var value = new System.Text.StringBuilder(new string('x', 300));
+        object? nothing = null;
+
+        _ = builder.AppendInterpolated($"{value}|{nothing, 300}|");
+
+        _ = await Assert.That(builder.ToString()).IsEqualTo(new string('x', 300) + "|" + new string(' ', 300) + "|");
+    }
 }
