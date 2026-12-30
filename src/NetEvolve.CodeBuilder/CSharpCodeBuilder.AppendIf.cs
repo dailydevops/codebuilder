@@ -44,6 +44,10 @@ public partial class CSharpCodeBuilder
     /// <param name="startIndex">The starting position in the character array.</param>
     /// <param name="charCount">The number of characters to append.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// Thrown when <paramref name="condition"/> is <see langword="true"/> and <paramref name="startIndex"/> or <paramref name="charCount"/> is outside the range of the
+    /// non-null <paramref name="value"/>, even if it is empty.
+    /// </exception>
     /// <remarks>If the array is null or empty, the method returns without appending anything.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendIf(bool condition, char[]? value, int startIndex, int charCount) =>
@@ -91,6 +95,10 @@ public partial class CSharpCodeBuilder
     /// <param name="startIndex">The starting position in the memory.</param>
     /// <param name="count">The number of characters to append.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// Thrown when <paramref name="condition"/> is <see langword="true"/> and <paramref name="startIndex"/> or <paramref name="count"/> is outside the range of the
+    /// <paramref name="value"/>, even if it is empty.
+    /// </exception>
     /// <remarks>If the memory is empty, the method returns without appending anything.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendIf(bool condition, ReadOnlyMemory<char> value, int startIndex, int count) =>
@@ -114,6 +122,10 @@ public partial class CSharpCodeBuilder
     /// <param name="startIndex">The starting position in the span.</param>
     /// <param name="count">The number of characters to append.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// Thrown when <paramref name="condition"/> is <see langword="true"/> and <paramref name="startIndex"/> or <paramref name="count"/> is outside the range of the
+    /// <paramref name="value"/>, even if it is empty.
+    /// </exception>
     /// <remarks>If the span is empty, the method returns without appending anything.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendIf(bool condition, ReadOnlySpan<char> value, int startIndex, int count) =>
@@ -127,6 +139,10 @@ public partial class CSharpCodeBuilder
     /// <param name="startIndex">The starting position in the string.</param>
     /// <param name="count">The number of characters to append.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// Thrown when <paramref name="condition"/> is <see langword="true"/> and <paramref name="startIndex"/> or <paramref name="count"/> is outside the range of the
+    /// non-null <paramref name="value"/>, even if it is empty.
+    /// </exception>
     /// <remarks>If the string is null or empty, the method returns without appending anything.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendIf(bool condition, string? value, int startIndex, int count) =>
