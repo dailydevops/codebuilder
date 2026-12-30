@@ -72,7 +72,7 @@ Install-Package NetEvolve.CodeBuilder
 
 - **.NET Standard 2.0/2.1**: `System.Memory` package for `ReadOnlyMemory<T>` support
 - **.NET 8+**: No additional dependencies
-- **Multi-target support**: .NET Standard 2.0, 2.1, .NET 8, 9, and 10
+- **Multi-target support**: .NET Standard 2.0, 2.1, .NET 8, 9, 10, and 11
 
 ## 📖 Usage
 
