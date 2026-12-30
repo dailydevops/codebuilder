@@ -1128,6 +1128,64 @@ public partial class CSharpCodeBuilderTests
     }
 
     [Test]
+    [Arguments("a\nb", "a|b")]
+    [Arguments("a\rb", "a|b")]
+    [Arguments("a\r\nb", "a|b")]
+    [Arguments("a\n\nb\n", "a||b|")]
+    [Arguments("a\r", "a|")]
+    [Arguments("\n", "|")]
+    [Arguments("}", "}")]
+    [Arguments("{", "{")]
+    [Arguments("]", "]")]
+    [Arguments("[", "[")]
+    public async Task AppendXmlDoc_LineBreaksOrBraces_Should_PrefixEveryLine(string content, string expectedLines)
+    {
+        ArgumentNullException.ThrowIfNull(expectedLines);
+
+        var builder = new CSharpCodeBuilder();
+        builder.IncrementIndent();
+
+        var result = builder.AppendXmlDoc(content).ToString().Replace("\r\n", "\n", StringComparison.Ordinal);
+
+        var expected = string.Concat(expectedLines.Split('|').Select(line => $"    /// {line}\n"));
+        _ = await Assert.That(result).IsEqualTo(expected);
+    }
+
+    [Test]
+    [Arguments("a\nb")]
+    [Arguments("}")]
+    [Arguments("{")]
+    public async Task AppendXmlDocHelpers_LineBreaksOrBraces_Should_StayInsideComment(string text)
+    {
+        var builder = new CSharpCodeBuilder();
+        builder.IncrementIndent();
+
+        _ = builder
+            .AppendXmlDocSummary(text)
+            .AppendXmlDocSummary([text])
+            .AppendXmlDocParam(text, text)
+            .AppendXmlDocReturns(text)
+            .AppendXmlDocRemarks(text)
+            .AppendXmlDocRemarks([text])
+            .AppendXmlDocException(text, text)
+            .AppendXmlDocExample(text)
+            .AppendXmlDocExample([text])
+            .AppendXmlDocSee(text)
+            .AppendXmlDocSeeAlso(text)
+            .AppendXmlDocValue(text)
+            .AppendXmlDocTypeParam(text, text)
+            .AppendXmlDocInheritDoc(text)
+            .AppendXmlDocCustomElement(text)
+            .AppendXmlDocCustomElement(text, text, text);
+
+        var lines = builder.ToString().Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
+        foreach (var line in lines)
+        {
+            _ = await Assert.That(line.StartsWith("    /// ", StringComparison.Ordinal)).IsTrue();
+        }
+    }
+
+    [Test]
     public async Task AppendXmlDoc_EnumerableOverloads_Should_NotAllocate()
     {
         var builder = new CSharpCodeBuilder(1 << 20);

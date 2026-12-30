@@ -31,6 +31,18 @@ public partial class CSharpCodeBuilder
     public CSharpCodeBuilder AppendLine(string? value) => Append(value).AppendLine();
 
     /// <summary>
+    /// Appends a subset of a string followed by a line terminator to the current builder.
+    /// </summary>
+    /// <param name="value">The string to append.</param>
+    /// <param name="startIndex">The starting position in the string.</param>
+    /// <param name="charCount">The number of characters to append.</param>
+    /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
+    /// <remarks>If the string is null or empty, only the line terminator is appended.</remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public CSharpCodeBuilder AppendLine(string? value, int startIndex, int charCount) =>
+        Append(value, startIndex, charCount).AppendLine();
+
+    /// <summary>
     /// Appends a read-only memory of characters followed by a line terminator to the current builder.
     /// </summary>
     /// <param name="value">The read-only memory containing the characters to append.</param>

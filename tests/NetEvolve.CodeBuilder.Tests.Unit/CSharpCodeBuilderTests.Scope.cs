@@ -89,7 +89,8 @@ public partial class CSharpCodeBuilderTests
         var expected = """
             {
                 Level 1{
-                    Level 2}
+                    Level 2
+                }
             }
 
             """.Replace("\r\n", "\n", StringComparison.Ordinal);
@@ -114,9 +115,11 @@ public partial class CSharpCodeBuilderTests
         var result = builder.ToString().Replace("\r\n", "\n", StringComparison.Ordinal);
         var expected = """
             {
-                First}
+                First
+            }
             {
-                Second}
+                Second
+            }
 
             """.Replace("\r\n", "\n", StringComparison.Ordinal);
         _ = await Assert.That(result).IsEqualTo(expected);
@@ -133,7 +136,9 @@ public partial class CSharpCodeBuilderTests
         }
 
         var result = builder.ToString();
-        _ = await Assert.That(result).IsEqualTo("{" + Environment.NewLine + "\tHello}" + Environment.NewLine);
+        _ = await Assert
+            .That(result)
+            .IsEqualTo("{" + Environment.NewLine + "\tHello" + Environment.NewLine + "}" + Environment.NewLine);
     }
 
     [Test]
@@ -250,7 +255,8 @@ public partial class CSharpCodeBuilderTests
         var expected = """
             public class MyClass
             {
-                private int _field;}
+                private int _field;
+            }
 
             """.Replace("\r\n", "\n", StringComparison.Ordinal);
         _ = await Assert.That(result).IsEqualTo(expected);
@@ -275,7 +281,8 @@ public partial class CSharpCodeBuilderTests
             {
                 public class OuterClass
                 {
-                    public void Method() { }}
+                    public void Method() { }
+                }
             }
 
             """.Replace("\r\n", "\n", StringComparison.Ordinal);
@@ -296,7 +303,8 @@ public partial class CSharpCodeBuilderTests
         var expected = """
             public class MyClass
             {
-                public string Name { get; set; }}
+                public string Name { get; set; }
+            }
 
             """.Replace("\r\n", "\n", StringComparison.Ordinal);
         _ = await Assert.That(result).IsEqualTo(expected);
@@ -323,11 +331,13 @@ public partial class CSharpCodeBuilderTests
         var expected = """
             public class FirstClass
             {
-                public int Id { get; set; }}
+                public int Id { get; set; }
+            }
 
             public class SecondClass
             {
-                public string Name { get; set; }}
+                public string Name { get; set; }
+            }
 
             """.Replace("\r\n", "\n", StringComparison.Ordinal);
         _ = await Assert.That(result).IsEqualTo(expected);
@@ -351,7 +361,9 @@ public partial class CSharpCodeBuilderTests
                     + Environment.NewLine
                     + "{"
                     + Environment.NewLine
-                    + "\tpublic void Method() { }}"
+                    + "\tpublic void Method() { }"
+                    + Environment.NewLine
+                    + "}"
                     + Environment.NewLine
             );
     }
@@ -380,7 +392,8 @@ public partial class CSharpCodeBuilderTests
                 {
                     public void MyMethod()
                     {
-                        var x = 10;}
+                        var x = 10;
+                    }
                 }
             }
 
@@ -421,7 +434,8 @@ public partial class CSharpCodeBuilderTests
                 /// <summary>
                 /// Gets or sets the person's name.
                 /// </summary>
-                public string Name { get; set; }}
+                public string Name { get; set; }
+            }
 
             """.Replace("\r\n", "\n", StringComparison.Ordinal);
         _ = await Assert.That(result).IsEqualTo(expected);
