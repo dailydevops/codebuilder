@@ -42,7 +42,7 @@ public partial class CSharpCodeBuilder
     /// <item><description><c>'\0'</c> — ignored; the method returns without appending.</description></item>
     /// <item><description><c>'\n'</c> or <c>'\r'</c> — treated as a line terminator; equivalent to calling <see cref="AppendLine()"/>.</description></item>
     /// <item><description><c>'{'</c> or <c>'['</c> — appended with the current indentation, then the indentation level is incremented and a line terminator is added.</description></item>
-    /// <item><description><c>'}'</c> or <c>']'</c> — the indentation level is decremented first, then the character is appended with the new indentation level, followed by a line terminator.</description></item>
+    /// <item><description><c>'}'</c> or <c>']'</c> — the indentation level is decremented first; if the current position is mid-line, a line terminator is inserted before the character. The character is then appended with the new indentation level, followed by a line terminator.</description></item>
     /// </list>
     /// All other characters are appended after applying the current indentation at the start of a new line.
     /// </remarks>
@@ -61,6 +61,10 @@ public partial class CSharpCodeBuilder
         if (value is '}' or ']')
         {
             DecrementIndent();
+            if (!_isNewline)
+            {
+                _ = AppendLine(); // Ensure we start a new line before the closing brace
+            }
         }
 
         EnsureIndented();
