@@ -96,13 +96,13 @@ public ref struct CSharpInterpolatedStringHandler
     /// <param name="alignment">Minimum width; negative values left-align.</param>
     public void AppendFormatted<T>(T value, int alignment)
     {
-        var str = ToInvariantString(value);
-        if (str is null)
+        var str = ToInvariantString(value) ?? string.Empty;
+        str = alignment >= 0 ? str.PadLeft(alignment) : str.PadRight(-alignment);
+        if (str.Length == 0)
         {
             return;
         }
 
-        str = alignment >= 0 ? str.PadLeft(alignment) : str.PadRight(-alignment);
         EnsureIndented();
         _owner.HandlerRawAppend(str);
     }
