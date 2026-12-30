@@ -2,6 +2,7 @@
 namespace NetEvolve.CodeBuilder.Tests.Unit;
 
 using System;
+using System.Globalization;
 
 public partial class CSharpCodeBuilderTests
 {
@@ -127,6 +128,43 @@ public partial class CSharpCodeBuilderTests
 
         var expected = Environment.NewLine + "    Line 1" + Environment.NewLine + "    Line 2" + Environment.NewLine;
         _ = await Assert.That(builder.ToString()).IsEqualTo(expected);
+    }
+
+    [Test]
+    [Arguments(0, "var x = 1.5;")]
+    [Arguments(6, "var x =    1.5;")]
+    public async Task AppendInterpolated_FormattableValue_Should_UseInvariantCulture(int alignment, string expected)
+    {
+        var previous = CultureInfo.CurrentCulture;
+        string result;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("de-DE");
+            var builder = new CSharpCodeBuilder();
+            var value = 1.5;
+            _ =
+                alignment == 0
+                    ? builder.AppendInterpolated($"var x = {value};")
+                    : builder.AppendInterpolated($"var x = {value, 6};");
+            result = builder.ToString();
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
+
+        _ = await Assert.That(result).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task AppendInterpolated_NullValue_Should_AppendNothing()
+    {
+        var builder = new CSharpCodeBuilder();
+        string? value = null;
+
+        _ = builder.AppendInterpolated($"a{value}b{value, 6}c");
+
+        _ = await Assert.That(builder.ToString()).IsEqualTo("abc");
     }
 }
 #endif

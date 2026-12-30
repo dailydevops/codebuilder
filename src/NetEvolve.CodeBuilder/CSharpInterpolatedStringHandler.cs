@@ -40,6 +40,11 @@ public ref struct CSharpInterpolatedStringHandler
         }
     }
 
+    private static string? ToInvariantString<T>(T value) =>
+        value is System.IFormattable formattable
+            ? formattable.ToString(null, CultureInfo.InvariantCulture)
+            : value?.ToString();
+
     /// <summary>Appends a literal string part of the interpolated string.</summary>
     /// <param name="value">The literal string to append.</param>
     public void AppendLiteral(string? value)
@@ -58,7 +63,7 @@ public ref struct CSharpInterpolatedStringHandler
     /// <param name="value">The value to append.</param>
     public void AppendFormatted<T>(T value)
     {
-        var str = value?.ToString();
+        var str = ToInvariantString(value);
         if (string.IsNullOrEmpty(str))
         {
             return;
@@ -91,7 +96,7 @@ public ref struct CSharpInterpolatedStringHandler
     /// <param name="alignment">Minimum width; negative values left-align.</param>
     public void AppendFormatted<T>(T value, int alignment)
     {
-        var str = value?.ToString();
+        var str = ToInvariantString(value);
         if (str is null)
         {
             return;
