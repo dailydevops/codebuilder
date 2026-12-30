@@ -183,7 +183,7 @@ public partial class CSharpCodeBuilder
         }
 
         EnsureIndented();
-        _ = _builder.Append(value);
+        AppendChars(value.Span);
         TrackLineBreak();
         return this;
     }
@@ -209,7 +209,7 @@ public partial class CSharpCodeBuilder
         }
 
         EnsureIndented();
-        _ = _builder.Append(slice);
+        AppendChars(slice.Span);
         TrackLineBreak();
         return this;
     }
@@ -228,11 +228,7 @@ public partial class CSharpCodeBuilder
         }
 
         EnsureIndented();
-#if NETSTANDARD2_0
-        _ = _builder.Append(value.ToString());
-#else
-        _ = _builder.Append(value);
-#endif
+        AppendChars(value);
         TrackLineBreak();
         return this;
     }
@@ -258,11 +254,7 @@ public partial class CSharpCodeBuilder
         }
 
         EnsureIndented();
-#if NETSTANDARD2_0
-        _ = _builder.Append(slice.ToString());
-#else
-        _ = _builder.Append(slice);
-#endif
+        AppendChars(slice);
         TrackLineBreak();
         return this;
     }
@@ -352,6 +344,21 @@ public partial class CSharpCodeBuilder
 
         return this;
     }
+
+    // netstandard2.0 has no span overload on StringBuilder; the pointer overload avoids a temporary string.
+#if NETSTANDARD2_0
+#pragma warning disable S6640 // Unsafe code is intentional to avoid allocations
+    private unsafe void AppendChars(ReadOnlySpan<char> value)
+    {
+        fixed (char* pointer = value)
+        {
+            _ = _builder.Append(pointer, value.Length);
+        }
+    }
+#pragma warning restore S6640 // Unsafe code is intentional to avoid allocations
+#else
+    private void AppendChars(ReadOnlySpan<char> value) => _ = _builder.Append(value);
+#endif
 
     // Validate before EnsureIndented, so a rejected call leaves the builder unmodified.
     private static void ThrowIfInvalidRange(int length, int startIndex, int count, string countName)
