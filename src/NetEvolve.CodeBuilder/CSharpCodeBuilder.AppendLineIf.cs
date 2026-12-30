@@ -24,6 +24,21 @@ public partial class CSharpCodeBuilder
     public CSharpCodeBuilder AppendLineIf(bool condition, string? value) => condition ? AppendLine(value) : this;
 
     /// <summary>
+    /// Appends a subset of a string followed by a line terminator to the current builder if the specified condition is true.
+    /// </summary>
+    /// <param name="condition">The condition that determines whether to append the value.</param>
+    /// <param name="value">The string to append.</param>
+    /// <param name="startIndex">The starting position in the string.</param>
+    /// <param name="charCount">The number of characters to append.</param>
+    /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
+    /// <remarks>
+    /// If the condition is <see langword="true"/> and the string is null or empty, only the line terminator is appended.
+    /// </remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public CSharpCodeBuilder AppendLineIf(bool condition, string? value, int startIndex, int charCount) =>
+        condition ? AppendLine(value, startIndex, charCount) : this;
+
+    /// <summary>
     /// Appends a read-only memory of characters followed by a line terminator to the current builder if the specified condition is true.
     /// </summary>
     /// <param name="condition">The condition that determines whether to append the value.</param>

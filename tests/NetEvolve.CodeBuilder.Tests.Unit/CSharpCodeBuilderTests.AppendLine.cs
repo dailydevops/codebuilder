@@ -1,6 +1,9 @@
 ﻿namespace NetEvolve.CodeBuilder.Tests.Unit;
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
 
 public partial class CSharpCodeBuilderTests
 {
@@ -311,5 +314,50 @@ public partial class CSharpCodeBuilderTests
         _ = builder.AppendLine(ReadOnlySpan<char>.Empty, 0, 0);
 
         _ = await Assert.That(builder.ToString()).IsEqualTo(Environment.NewLine);
+    }
+
+    [Test]
+    public async Task AppendLine_String_With_Indices_Should_Append_Subset_With_Newline()
+    {
+        var builder = new CSharpCodeBuilder();
+
+        var result = builder.AppendLine("hello", 1, 3);
+
+        _ = await Assert.That(result).IsEqualTo(builder);
+        _ = await Assert.That(builder.ToString()).IsEqualTo("ell" + Environment.NewLine);
+    }
+
+    [Test]
+    [Arguments(null)]
+    [Arguments("")]
+    public async Task AppendLine_String_NullOrEmpty_With_Indices_Should_AppendOnlyNewline(string? value)
+    {
+        var builder = new CSharpCodeBuilder();
+
+        _ = builder.AppendLine(value, 0, 2);
+
+        _ = await Assert.That(builder.ToString()).IsEqualTo(Environment.NewLine);
+    }
+
+    [Test]
+    public async Task AppendLine_Should_Offer_Every_Append_Overload() =>
+        _ = await Assert.That(MissingOverloads("Append", "AppendLine")).IsEmpty();
+
+    [Test]
+    public async Task AppendLineIf_Should_Offer_Every_AppendIf_Overload() =>
+        _ = await Assert.That(MissingOverloads("AppendIf", "AppendLineIf")).IsEmpty();
+
+    private static string[] MissingOverloads(string source, string target)
+    {
+        var methods = typeof(CSharpCodeBuilder).GetMethods(
+            BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly
+        );
+
+        return Signatures(source).Except(Signatures(target), StringComparer.Ordinal).ToArray();
+
+        IEnumerable<string> Signatures(string name) =>
+            methods
+                .Where(m => string.Equals(m.Name, name, StringComparison.Ordinal))
+                .Select(m => string.Join(",", m.GetParameters().Select(p => p.ParameterType.Name)));
     }
 }
