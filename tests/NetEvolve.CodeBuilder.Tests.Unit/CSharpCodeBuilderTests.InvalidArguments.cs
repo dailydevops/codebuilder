@@ -8,7 +8,7 @@ public partial class CSharpCodeBuilderTests
     [Arguments(-1)]
     [Arguments(int.MinValue)]
     public async Task Append_CharWithInvalidRepeatCount_Should_NotModifyBuilder(int repeatCount) =>
-        await AssertNotModified(builder => builder.Append('x', repeatCount), nameof(repeatCount));
+        await AssertNotModified(builder => builder.Append('x', repeatCount), nameof(repeatCount)).ConfigureAwait(false);
 
     [Test]
     [Arguments(-1, 1, "startIndex")]
@@ -19,7 +19,9 @@ public partial class CSharpCodeBuilderTests
         int startIndex,
         int count,
         string paramName
-    ) => await AssertNotModified(builder => builder.Append("abc".ToCharArray(), startIndex, count), paramName);
+    ) =>
+        await AssertNotModified(builder => builder.Append("abc".ToCharArray(), startIndex, count), paramName)
+            .ConfigureAwait(false);
 
     [Test]
     [Arguments(-1, 1, "startIndex")]
@@ -30,7 +32,7 @@ public partial class CSharpCodeBuilderTests
         int startIndex,
         int count,
         string paramName
-    ) => await AssertNotModified(builder => builder.Append("abc", startIndex, count), paramName);
+    ) => await AssertNotModified(builder => builder.Append("abc", startIndex, count), paramName).ConfigureAwait(false);
 
     [Test]
     [Arguments(-1, 1)]
@@ -38,7 +40,8 @@ public partial class CSharpCodeBuilderTests
     [Arguments(0, -1)]
     [Arguments(1, 3)]
     public async Task Append_MemoryWithInvalidRange_Should_NotModifyBuilder(int startIndex, int count) =>
-        await AssertNotModified(builder => builder.Append("abc".AsMemory(), startIndex, count), "start");
+        await AssertNotModified(builder => builder.Append("abc".AsMemory(), startIndex, count), "start")
+            .ConfigureAwait(false);
 
     private static async Task AssertNotModified(Action<CSharpCodeBuilder> append, string paramName)
     {
