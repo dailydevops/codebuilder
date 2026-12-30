@@ -367,6 +367,7 @@ public string GenerateInterface(string interfaceName, List<MethodSignature> meth
 | `Append(char*, int)` | Appends characters from unsafe pointer (unsafe context required) |
 | `AppendLine()` | Appends a line terminator |
 | `AppendLine(string)` | Appends a string followed by a line terminator |
+| `AppendLine(string, int, int)` | Appends a subset of a string followed by a line terminator |
 | `AppendLine(bool)` | Appends a Boolean value followed by a line terminator |
 | `AppendLine(char)` | Appends a character followed by a line terminator |
 | `AppendLine(char, int)` | Appends a repeated character followed by a line terminator |
@@ -403,6 +404,7 @@ public string GenerateInterface(string interfaceName, List<MethodSignature> meth
 | `AppendIf(bool, char*, int)` | Conditionally appends unsafe pointer characters |
 | `AppendLineIf(bool)` | Conditionally appends a line terminator |
 | `AppendLineIf(bool, string)` | Conditionally appends a string with line terminator |
+| `AppendLineIf(bool, string, int, int)` | Conditionally appends a subset of a string with line terminator |
 | `AppendLineIf(bool, bool)` | Conditionally appends a Boolean value with line terminator |
 | `AppendLineIf(bool, char)` | Conditionally appends a character with line terminator |
 | `AppendLineIf(bool, char, int)` | Conditionally appends a repeated character with line terminator |
