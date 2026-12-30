@@ -148,6 +148,19 @@ builder.AppendLine("public class TabIndentedClass")
        .Append("}");
 ```
 
+#### Using a Fixed Line Terminator
+
+```csharp
+var builder = new CSharpCodeBuilder();
+builder.NewLine = "\n"; // Same output on every operating system, default is Environment.NewLine
+
+builder.AppendLine("public class UnixClass")
+       .Append("{")
+       .Append("}");
+```
+
+Supported values are `"\n"`, `"\r\n"` and `"\r"`. Line breaks inside longer appended text are not changed.
+
 ### Advanced Features
 
 #### Conditional Code Generation
@@ -390,6 +403,7 @@ public string GenerateInterface(string interfaceName, List<MethodSignature> meth
 |----------|------|-------------|
 | `Capacity` | `int` | Gets the current capacity of the internal StringBuilder |
 | `Length` | `int` | Gets the current length of the content |
+| `NewLine` | `string` | Gets or sets the line terminator that the builder writes |
 | `UseTabs` | `bool` | Gets or sets whether to use tabs instead of spaces for indentation |
 
 ### Conditional Methods
