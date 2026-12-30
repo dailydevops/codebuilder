@@ -40,10 +40,42 @@ public ref struct CSharpInterpolatedStringHandler
         }
     }
 
-    private static string? ToInvariantString<T>(T value) =>
-        value is System.IFormattable formattable
-            ? formattable.ToString(null, CultureInfo.InvariantCulture)
-            : value?.ToString();
+    private void Format<T>(T value, int alignment, string? format)
+    {
+        // Strings need no formatting; appending them directly avoids a second copy.
+        if (alignment == 0 && value is string text)
+        {
+            AppendFormatted(text.AsSpan());
+            return;
+        }
+
+        // Format on the stack first: empty results must not trigger indentation.
+        Span<char> buffer = stackalloc char[256];
+        var handler = new MemoryExtensions.TryWriteInterpolatedStringHandler(
+            0,
+            1,
+            buffer,
+            CultureInfo.InvariantCulture,
+            out _
+        );
+        if (
+            handler.AppendFormatted(value, alignment, format)
+            && buffer.TryWrite(CultureInfo.InvariantCulture, ref handler, out var charsWritten)
+        )
+        {
+            AppendFormatted((ReadOnlySpan<char>)buffer.Slice(0, charsWritten));
+            return;
+        }
+
+        // The value does not fit into the stack buffer.
+        var str = (
+            value is System.IFormattable formattable
+                ? formattable.ToString(format, CultureInfo.InvariantCulture)
+                : value?.ToString()
+        ) ?? string.Empty;
+        str = alignment >= 0 ? str.PadLeft(alignment) : str.PadRight(-alignment);
+        AppendFormatted(str.AsSpan());
+    }
 
     /// <summary>Appends a literal string part of the interpolated string.</summary>
     /// <param name="value">The literal string to append.</param>
@@ -61,51 +93,20 @@ public ref struct CSharpInterpolatedStringHandler
     /// <summary>Appends a formatted value from the interpolated string.</summary>
     /// <typeparam name="T">The type of the value to format.</typeparam>
     /// <param name="value">The value to append.</param>
-    public void AppendFormatted<T>(T value)
-    {
-        var str = ToInvariantString(value);
-        if (string.IsNullOrEmpty(str))
-        {
-            return;
-        }
-
-        EnsureIndented();
-        _owner.HandlerRawAppend(str);
-    }
+    public void AppendFormatted<T>(T value) => Format(value, 0, null);
 
     /// <summary>Appends a formatted value with a format string from the interpolated string.</summary>
     /// <typeparam name="T">The type of the value to format. Must implement <see cref="System.IFormattable"/>.</typeparam>
     /// <param name="value">The value to append.</param>
     /// <param name="format">The format string.</param>
     public void AppendFormatted<T>(T value, string? format)
-        where T : System.IFormattable
-    {
-        var str = value?.ToString(format, CultureInfo.InvariantCulture);
-        if (string.IsNullOrEmpty(str))
-        {
-            return;
-        }
-
-        EnsureIndented();
-        _owner.HandlerRawAppend(str);
-    }
+        where T : System.IFormattable => Format(value, 0, format);
 
     /// <summary>Appends a formatted value with alignment from the interpolated string.</summary>
     /// <typeparam name="T">The type of the value to format.</typeparam>
     /// <param name="value">The value to append.</param>
     /// <param name="alignment">Minimum width; negative values left-align.</param>
-    public void AppendFormatted<T>(T value, int alignment)
-    {
-        var str = ToInvariantString(value) ?? string.Empty;
-        str = alignment >= 0 ? str.PadLeft(alignment) : str.PadRight(-alignment);
-        if (str.Length == 0)
-        {
-            return;
-        }
-
-        EnsureIndented();
-        _owner.HandlerRawAppend(str);
-    }
+    public void AppendFormatted<T>(T value, int alignment) => Format(value, alignment, null);
 
     /// <summary>Appends a formatted value with alignment and format string from the interpolated string.</summary>
     /// <typeparam name="T">The type of the value to format. Must implement <see cref="System.IFormattable"/>.</typeparam>
@@ -113,17 +114,11 @@ public ref struct CSharpInterpolatedStringHandler
     /// <param name="alignment">Minimum width; negative values left-align.</param>
     /// <param name="format">The format string.</param>
     public void AppendFormatted<T>(T value, int alignment, string? format)
-        where T : System.IFormattable
-    {
-        var str = value?.ToString(format, CultureInfo.InvariantCulture) ?? string.Empty;
-        str = alignment >= 0 ? str.PadLeft(alignment) : str.PadRight(-alignment);
-        EnsureIndented();
-        _owner.HandlerRawAppend(str);
-    }
+        where T : System.IFormattable => Format(value, alignment, format);
 
     /// <summary>Appends a <see cref="ReadOnlySpan{T}"/> value from the interpolated string.</summary>
     /// <param name="value">The span to append.</param>
-    public void AppendFormatted(ReadOnlySpan<char> value)
+    public void AppendFormatted(scoped ReadOnlySpan<char> value)
     {
         if (value.IsEmpty)
         {
