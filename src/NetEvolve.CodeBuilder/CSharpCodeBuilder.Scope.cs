@@ -59,6 +59,7 @@ public partial class CSharpCodeBuilder
     private sealed class ScopeHandler : IDisposable
     {
         private readonly CSharpCodeBuilder _builder;
+        private bool _disposed;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ScopeHandler"/> class and increments the indentation level.
@@ -75,7 +76,17 @@ public partial class CSharpCodeBuilder
         /// </summary>
         /// <remarks>
         /// This method is called automatically when the 'using' statement block ends.
+        /// Subsequent calls have no effect.
         /// </remarks>
-        public void Dispose() => _ = _builder.Append('}');
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            _ = _builder.Append('}');
+        }
     }
 }

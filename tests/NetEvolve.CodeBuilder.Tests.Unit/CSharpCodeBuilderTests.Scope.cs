@@ -426,4 +426,17 @@ public partial class CSharpCodeBuilderTests
             """.Replace("\r\n", "\n", StringComparison.Ordinal);
         _ = await Assert.That(result).IsEqualTo(expected);
     }
+
+    [Test]
+    public async Task ScopeHandler_Dispose_CalledTwice_Should_AppendClosingBraceOnlyOnce()
+    {
+        var builder = new CSharpCodeBuilder();
+        var scope = builder.Scope();
+
+        scope.Dispose();
+        scope.Dispose();
+
+        var result = builder.ToString().Replace("\r\n", "\n", StringComparison.Ordinal);
+        _ = await Assert.That(result).IsEqualTo("{\n}\n");
+    }
 }
