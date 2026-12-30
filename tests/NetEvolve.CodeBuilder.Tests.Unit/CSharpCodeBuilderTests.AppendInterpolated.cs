@@ -155,5 +155,16 @@ public partial class CSharpCodeBuilderTests
 
         _ = await Assert.That(result).IsEqualTo(expected);
     }
+
+    [Test]
+    public async Task AppendInterpolated_NullValue_Should_AppendNothing()
+    {
+        var builder = new CSharpCodeBuilder();
+        string? value = null;
+
+        _ = builder.AppendInterpolated($"a{value}b{value, 6}c");
+
+        _ = await Assert.That(builder.ToString()).IsEqualTo("abc");
+    }
 }
 #endif
