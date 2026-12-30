@@ -64,9 +64,7 @@ public partial class CSharpCodeBuilder
         }
 
         EnsureIndented();
-        var start = _builder.Length;
         _ = _builder.Append(value);
-        IndentAppendedLines(start);
 
         if (value is '{' or '[')
         {
@@ -97,9 +95,8 @@ public partial class CSharpCodeBuilder
         }
 
         EnsureIndented();
-        var start = _builder.Length;
         _ = _builder.Append(value, startIndex, charCount);
-        IndentAppendedLines(start);
+        TrackLineBreak();
         return this;
     }
 
@@ -117,9 +114,8 @@ public partial class CSharpCodeBuilder
         }
 
         EnsureIndented();
-        var start = _builder.Length;
         _ = _builder.Append(value);
-        IndentAppendedLines(start);
+        TrackLineBreak();
         return this;
     }
 
@@ -139,9 +135,8 @@ public partial class CSharpCodeBuilder
         }
 
         EnsureIndented();
-        var start = _builder.Length;
         _ = _builder.Append(value, length);
-        IndentAppendedLines(start);
+        TrackLineBreak();
         return this;
     }
 #pragma warning restore S6640 // Unsafe code is intentional to support pointer-based, high-performance overloads
@@ -160,9 +155,8 @@ public partial class CSharpCodeBuilder
         }
 
         EnsureIndented();
-        var start = _builder.Length;
         _ = _builder.Append(value);
-        IndentAppendedLines(start);
+        TrackLineBreak();
         return this;
     }
 
@@ -182,9 +176,8 @@ public partial class CSharpCodeBuilder
         }
 
         EnsureIndented();
-        var start = _builder.Length;
         _ = _builder.Append(value.Slice(startIndex, count));
-        IndentAppendedLines(start);
+        TrackLineBreak();
         return this;
     }
 
@@ -202,13 +195,12 @@ public partial class CSharpCodeBuilder
         }
 
         EnsureIndented();
-        var start = _builder.Length;
 #if NETSTANDARD2_0
         _ = _builder.Append(value.ToString());
 #else
         _ = _builder.Append(value);
 #endif
-        IndentAppendedLines(start);
+        TrackLineBreak();
         return this;
     }
 
@@ -229,13 +221,12 @@ public partial class CSharpCodeBuilder
         }
 
         EnsureIndented();
-        var start = _builder.Length;
 #if NETSTANDARD2_0
         _ = _builder.Append(slice.ToString());
 #else
         _ = _builder.Append(slice);
 #endif
-        IndentAppendedLines(start);
+        TrackLineBreak();
         return this;
     }
 
@@ -255,9 +246,8 @@ public partial class CSharpCodeBuilder
         }
 
         EnsureIndented();
-        var start = _builder.Length;
         _ = _builder.Append(value, startIndex, count);
-        IndentAppendedLines(start);
+        TrackLineBreak();
         return this;
     }
 
@@ -275,9 +265,8 @@ public partial class CSharpCodeBuilder
     /// <item><description><c>"}"</c> or <c>"]"</c> — the indentation level is decremented first; if the current position is mid-line, a line terminator is inserted before the character. The character is then appended with the new indentation level, followed by a line terminator. This behavior is consistent with <see cref="Append(char)"/>.</description></item>
     /// </list>
     /// All other strings are appended after applying the current indentation at the start of a new line.
-    /// Line breaks inside the text are tracked: every following non-empty line is indented with the current indentation
-    /// level, and a trailing line break causes the next append to be indented. The other text, format and interpolation
-    /// overloads behave the same way. This also applies to line breaks inside string literals contained in the text.
+    /// The text is appended unchanged; embedded lines are not indented. If it ends with a line break, the next append
+    /// is indented. The other text, format and interpolation overloads behave the same way.
     /// </remarks>
     public CSharpCodeBuilder Append(string? value)
     {
@@ -301,9 +290,8 @@ public partial class CSharpCodeBuilder
         }
 
         EnsureIndented();
-        var start = _builder.Length;
         _ = _builder.Append(value);
-        IndentAppendedLines(start);
+        TrackLineBreak();
 
         if (value is "{" or "[")
         {

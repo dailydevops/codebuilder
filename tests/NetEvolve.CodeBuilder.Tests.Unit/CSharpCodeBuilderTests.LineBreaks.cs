@@ -20,34 +20,33 @@ public partial class CSharpCodeBuilderTests
     }
 
     [Test]
-    public async Task Append_TextOverloadsWithEmbeddedLineBreaks_Should_IndentEveryNonEmptyLine()
+    public async Task Append_TextOverloadsEndingWithLineBreak_Should_IndentNextAppendOnly()
     {
         var builder = new CSharpCodeBuilder();
         _ = builder.Append("{");
 
         _ = builder
-            .Append("a\r\n\r\nb\n")
-            .Append("c\nd".ToCharArray())
-            .Append("\ne".AsSpan())
-            .Append("\nf".AsMemory())
-            .Append("\ng", 0, 2)
-            .AppendFormat("\n{0}", "h\ni");
+            .Append("a\nb\n")
+            .Append("c\n".ToCharArray())
+            .Append("d\n".AsSpan())
+            .Append("e\n".AsMemory())
+            .Append("f\n", 0, 2)
+            .AppendFormat("{0}\n", "g")
+            .Append("h");
 
-        _ = await Assert
-            .That(Normalize(builder))
-            .IsEqualTo("{\n    a\n\n    b\n    c\n    d\n    e\n    f\n    g\n    h\n    i");
+        _ = await Assert.That(Normalize(builder)).IsEqualTo("{\n    a\nb\n    c\n    d\n    e\n    f\n    g\n    h");
     }
 
 #if NET6_0_OR_GREATER
     [Test]
-    public async Task AppendInterpolated_WithEmbeddedLineBreaks_Should_IndentEveryLine()
+    public async Task AppendInterpolated_EndingWithLineBreak_Should_IndentNextAppendOnly()
     {
         var builder = new CSharpCodeBuilder();
         _ = builder.Append("{");
 
-        _ = builder.AppendInterpolated($"a\n{"b\n"}{"c"}");
+        _ = builder.AppendInterpolated($"a\n{"b\n"}c").Append("d").AppendInterpolated($"{"e\n"}").Append("f");
 
-        _ = await Assert.That(Normalize(builder)).IsEqualTo("{\n    a\n    b\n    c");
+        _ = await Assert.That(Normalize(builder)).IsEqualTo("{\n    a\nb\ncde\n    f");
     }
 #endif
 }
