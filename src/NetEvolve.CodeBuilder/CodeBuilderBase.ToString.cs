@@ -22,7 +22,7 @@ public partial class CodeBuilderBase
     /// <remarks>
     /// <para>The content of the builder is not changed. Use this method to leave out a trailing line break without a copy
     /// of the whole content.</para>
-    /// <para>To return the memory to the shared pool afterwards, call <see cref="CSharpCodeBuilder.Clear"/> and then
+    /// <para>To give the memory back afterwards, call <see cref="CSharpCodeBuilder.Clear"/> and then
     /// <see cref="CSharpCodeBuilder.ToStringAndClear"/>, which does not create a string when the builder is empty.</para>
     /// </remarks>
     /// <exception cref="ArgumentOutOfRangeException">

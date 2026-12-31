@@ -21,14 +21,15 @@ public partial class CSharpCodeBuilder
     }
 
     /// <summary>
-    /// Returns the string that has been built, clears the builder and returns its memory to the shared pool.
+    /// Returns the string that has been built, clears the builder and gives its memory back for reuse.
     /// </summary>
     /// <returns>The string that has been built.</returns>
     /// <remarks>
     /// <para>Use this method instead of <see cref="CodeBuilderBase.ToString()"/> when the text is complete, so that the next
     /// builder can reuse the memory. The builder is reset like with <see cref="Clear"/>, except that
     /// <see cref="CodeBuilderBase.Capacity"/> is zero afterwards. It can still be used and gets new memory when needed.</para>
-    /// <para>The memory is not overwritten when it is returned. Without this call, it is left to the garbage collector.</para>
+    /// <para>An array of 256 characters, the default size, is kept for the next builder on the same thread, others go to the shared
+    /// pool. It is not overwritten. Without this call, it is left to the garbage collector.</para>
     /// </remarks>
     public string ToStringAndClear()
     {

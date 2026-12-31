@@ -16,8 +16,13 @@ public partial class CodeBuilderBase
     // The longest possible string; doubling beyond it has no use.
     private const int MaxDoubledCapacity = 0x3FFFFFDF;
 
-    // Rented from ArrayPool<char>.Shared, or empty. Only ReplaceBuffer gives an array back, and only after the field
-    // refers to another one, so that an array is returned at most once and is not used afterwards.
+    // One released array of 256 characters per thread, instead of the pool: ToString() keeps the array, and renting
+    // from a pool that does not get its arrays back searches the part of every processor.
+    [ThreadStatic]
+    private static char[]? t_spare;
+
+    // Rented with Rent, or empty. Only ReplaceBuffer gives an array back, and only after the field refers to another
+    // one, so that an array is given back at most once and is not used afterwards.
     private char[] _buffer;
     private protected int _length;
 
@@ -167,7 +172,7 @@ public partial class CodeBuilderBase
         var target = source;
         if (count > source.Length - _length)
         {
-            target = ArrayPool<char>.Shared.Rent(GetCapacityFor(count));
+            target = Rent(GetCapacityFor(count));
             Array.Copy(source, target, index);
         }
 
@@ -267,7 +272,7 @@ public partial class CodeBuilderBase
 #endif
 
     /// <summary>
-    /// Returns the memory of the cleared builder to the pool. The builder rents new memory with the next append.
+    /// Gives the memory of the cleared builder back. The builder rents new memory with the next append.
     /// </summary>
     private protected void ReleaseBuffer() => ReplaceBuffer([]);
 
@@ -283,7 +288,20 @@ public partial class CodeBuilderBase
     private static char[] RentInitial(int initialCapacity)
     {
         ThrowIfNegative(initialCapacity, nameof(initialCapacity));
-        return ArrayPool<char>.Shared.Rent(initialCapacity == 0 ? MinGrowCapacity : initialCapacity);
+        return Rent(initialCapacity == 0 ? MinGrowCapacity : initialCapacity);
+    }
+
+    private static char[] Rent(int capacity)
+    {
+        // The pool would answer these sizes with 256 characters as well.
+        if (capacity is > MinGrowCapacity / 2 and <= MinGrowCapacity)
+        {
+            var spare = t_spare ?? new char[MinGrowCapacity];
+            t_spare = null;
+            return spare;
+        }
+
+        return ArrayPool<char>.Shared.Rent(capacity);
     }
 
 #if NET8_0_OR_GREATER
@@ -326,7 +344,7 @@ public partial class CodeBuilderBase
     private char[] GrowBehindContent(int position, int count)
     {
         // A sum beyond the limit becomes negative, which is rejected.
-        var buffer = ArrayPool<char>.Shared.Rent(GetCapacityFor(unchecked(position - _length + count)));
+        var buffer = Rent(GetCapacityFor(unchecked(position - _length + count)));
         Array.Copy(_buffer, buffer, Math.Min(position, _buffer.Length));
         ReplaceBuffer(buffer);
         return buffer;
@@ -361,7 +379,7 @@ public partial class CodeBuilderBase
 
     private char[] RentCopy(int capacity)
     {
-        var buffer = ArrayPool<char>.Shared.Rent(capacity);
+        var buffer = Rent(capacity);
         Array.Copy(_buffer, buffer, _length);
         return buffer;
     }
@@ -370,10 +388,14 @@ public partial class CodeBuilderBase
     {
         var previous = _buffer;
         _buffer = buffer;
-        if (previous.Length != 0)
+        // Not cleared: the built string holds the same text in the same process, and no renter may rely on the content
+        // of a rented array.
+        if (previous.Length == MinGrowCapacity)
         {
-            // Not cleared: the built string holds the same text in the same process, and no renter may rely on the
-            // content of a rented array.
+            t_spare = previous;
+        }
+        else if (previous.Length != 0)
+        {
             ArrayPool<char>.Shared.Return(previous);
         }
     }

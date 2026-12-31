@@ -1,6 +1,6 @@
 # From a StringBuilder Wrapper to a Low-Allocation Builder
 
-Up to version 1.3.0, `CSharpCodeBuilder` was a thin layer over `StringBuilder`. Today it writes into one array from a shared pool and formats most values directly into it. This document tells how it got there: what the wrapper cost, which changes helped, which ideas did not work, and how to get the most out of the builder.
+Up to version 1.3.0, `CSharpCodeBuilder` was a thin layer over `StringBuilder`. Today it writes into one array that it reuses, mostly from a shared pool, and formats most values directly into it. This document tells how it got there: what the wrapper cost, which changes helped, which ideas did not work, and how to get the most out of the builder.
 
 It is written for developers who use the package, many of them in source generators. A source generator loads the `netstandard2.0` build and, depending on the host, runs on .NET or on .NET Framework. That is why both runtimes appear throughout this document. They often behave differently.
 
@@ -36,7 +36,7 @@ Bold values are worse than in 1.3.0. The *control* compares 1.3.0 with a copy of
 
 **Where the current version loses:**
 
-* **Many small builders with `ToString()` take 2.47 times as long on .NET 10.** `ToString()` does not return the memory of the builder to the pool. The likely reason for the lost time is that the next builder then searches the pool without success. `ToStringAndClear()` avoids this ([#698](https://github.com/dailydevops/codebuilder/issues/698)).
+* **Many small builders with `ToString()` took 2.47 times as long on .NET 10** when these tables were measured. `ToString()` does not give the memory of the builder back, so the next builder searched the shared pool without success. Since then, arrays of 256 characters no longer come from the shared pool, which removes this search ([#698](https://github.com/dailydevops/codebuilder/issues/698)). The tables still show the state before that change.
 * **XML documentation takes 1.33 times as long on .NET Framework 4.8.** The builder now searches every text for line breaks, which 1.3.0 did not do. Without the search, text with several lines breaks out of the comment. The search is probably what costs the time ([#699](https://github.com/dailydevops/codebuilder/issues/699)).
 * **The large file and the plain lines allocate more**, on both runtimes. The arrays of the pool have fixed sizes, each twice as large as the one before. With `ToString()`, the last one is lost together with its unused part ([#698](https://github.com/dailydevops/codebuilder/issues/698)).
 * **Plain lines take about 1.12 times as long on .NET 10.** The control reaches 1.07, so the size of this loss is uncertain.
@@ -49,7 +49,7 @@ All scenarios above end with `ToString()`, because 1.3.0 has nothing else. The n
 | Split the text and `AppendLine` -> `AppendLines($"...")` | 0.28 | 0.27 | 16.39 -> 4.83 KB | 33.68 -> 4.85 KB |
 | `Scope()` -> `EnterScope()`, 100 blocks | 0.77 | 0.90 | 6.72 -> 3.59 KB | 6.75 -> 3.61 KB |
 
-The small builders in this table write a different text than those in the first two tables, so the ratios cannot be combined.
+The small builders in this table write a different text than those in the first two tables, so the ratios cannot be combined. Their time ratio was also measured before the change described above; the difference in time is much smaller now.
 
 ### Where These Numbers Come From
 
@@ -103,7 +103,7 @@ The first changes kept the `StringBuilder` and removed objects that nobody neede
 
 After step 1, every value still took a detour: format it somewhere, then hand it to the `StringBuilder`. The builder could not write directly into the memory of the `StringBuilder`.
 
-So the `StringBuilder` was [replaced by a single `char[]`](https://github.com/dailydevops/codebuilder/pull/646). The array comes from `ArrayPool<char>.Shared`, the array pool of .NET: a place to borrow arrays and give them back, so that the next user does not need a new one. If the text no longer fits, the builder borrows an array of at least twice the size, copies the text and returns the old array.
+So the `StringBuilder` was [replaced by a single `char[]`](https://github.com/dailydevops/codebuilder/pull/646). The array comes from `ArrayPool<char>.Shared`, the array pool of .NET: a place to borrow arrays and give them back, so that the next user does not need a new one. If the text no longer fits, the builder borrows an array of at least twice the size, copies the text and returns the old array. Arrays of 256 characters are the exception: the builder creates them itself and keeps one released array per thread for the next builder.
 
 The new method `ToStringAndClear()` creates the string and gives the array back. A new builder that writes 200 lines this way allocated 16,880 instead of 50,040 bytes on .NET 10, compared with the state just before the change. The finished string accounts for nearly all of the rest. With `ToString()`, the array is not given back, and this gain is lost.
 
@@ -195,7 +195,7 @@ A difference that is not larger than that of the control is not an improvement. 
 
 ## Use It Well
 
-**Finish with `ToStringAndClear()`.** It returns the array to the pool, and the next builder can use it. This is the most important hint in this document. With `ToString()` alone, the array is left to the garbage collector and the next builder needs a new one. Many small builders are then much slower than in 1.3.0 on .NET 10, and some texts allocate more than in 1.3.0 on both runtimes (see [Result](#result)).
+**Finish with `ToStringAndClear()`.** It gives the array back, and the next builder can use it. This is the most important hint in this document. With `ToString()` alone, the array is left to the garbage collector and the next builder needs a new one. Some texts then allocate more than in 1.3.0 on both runtimes (see [Result](#result)).
 
 ```csharp
 var builder = new CSharpCodeBuilder(4096);
@@ -247,13 +247,14 @@ writer.Write(text, 0, length);
 ArrayPool<char>.Shared.Return(text);
 ```
 
-**Reuse a builder with `Clear()`** if you write several files in a row. It keeps the array for the next text. Call `ToStringAndClear()` at the end; it also returns the array if the builder is already empty.
+**Reuse a builder with `Clear()`** if you write several files in a row. It keeps the array for the next text. Call `ToStringAndClear()` at the end; it also gives the array back if the builder is already empty.
 
 ## Limits
 
 * **The text exists twice for a moment.** While the string is created, the array and the string are both in memory. While the buffer grows, the old and the new array are.
-* **The current array only returns to the pool with `ToStringAndClear()`.** `Clear()` keeps it, and `ToString()` does not touch it. Code that was written for 1.3.0 and still calls `ToString()` can therefore be slower or allocate more than before.
+* **The current array is only given back with `ToStringAndClear()`.** `Clear()` keeps it, and `ToString()` does not touch it. Code that was written for 1.3.0 and still calls `ToString()` can therefore allocate more than before.
+* **Only one array of 256 characters is kept per thread.** If several small builders are alive at the same time, for example nested ones, or if a builder is released on another thread than the one that creates the next one, `ToStringAndClear()` cannot always reuse an array, and a new one of 536 bytes is allocated.
 * **XML documentation is slower than in 1.3.0 on .NET Framework,** see [Result](#result).
-* **The array is not overwritten when it is returned.** Its content stays in the memory of the process until somebody else uses the array. Keep this in mind if the text contains something secret.
+* **The array is not overwritten when it is given back.** Its content stays in the memory of the process until the array is used again. Keep this in mind if the text contains something secret.
 * **Very large text is not pooled on .NET Framework.** The pool there does not keep arrays with more than about one million characters, so they are allocated each time.
 * **The .NET Standard builds allocate more than the builds for .NET 8 and later,** because values such as `Guid` or `double` cannot write directly into the buffer there.
