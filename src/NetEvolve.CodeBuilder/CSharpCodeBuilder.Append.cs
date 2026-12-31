@@ -129,7 +129,8 @@ public partial class CSharpCodeBuilder
     /// non-null <paramref name="value"/>, even if it is empty.
     /// </exception>
     /// <remarks>If the array is null or <paramref name="charCount"/> is zero, the method returns without appending anything.</remarks>
-    public CSharpCodeBuilder Append(char[]? value, int startIndex, int charCount)
+#pragma warning disable S6640 // Unsafe code is intentional: a span is slow on .NET Framework
+    public unsafe CSharpCodeBuilder Append(char[]? value, int startIndex, int charCount)
     {
         if (value is null)
         {
@@ -143,7 +144,12 @@ public partial class CSharpCodeBuilder
         }
 
         EnsureIndented();
-        AppendChars(value.AsSpan(startIndex, charCount));
+        // On .NET Framework, pinning the array and adding the index is slower than a span.
+        fixed (char* source = &value[startIndex])
+        {
+            AppendChars(source, charCount);
+        }
+
         TrackLineBreak(value[startIndex + charCount - 1]);
         return this;
     }
@@ -154,7 +160,6 @@ public partial class CSharpCodeBuilder
     /// <param name="value">The character array to append.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
     /// <remarks>If the array is null or empty, the method returns without appending anything.</remarks>
-#pragma warning disable S6640 // Unsafe code is intentional: a span is slow on .NET Framework
     public unsafe CSharpCodeBuilder Append(char[]? value)
     {
         if (value is null || value.Length == 0)
