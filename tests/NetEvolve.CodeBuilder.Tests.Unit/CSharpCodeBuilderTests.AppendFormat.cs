@@ -602,8 +602,6 @@ public partial class CSharpCodeBuilderTests
         _ = await Assert.That(builder.ToString()).IsEqualTo("Value: 42");
     }
 
-#pragma warning restore CA1305
-
     [Test]
     public async Task AppendFormat_FormattableString_Should_Format_Correctly()
     {
