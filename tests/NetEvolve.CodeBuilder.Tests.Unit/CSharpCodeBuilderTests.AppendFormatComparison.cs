@@ -127,6 +127,8 @@ public partial class CSharpCodeBuilderTests
     [Arguments("ab", "ab")]
     [Arguments("{{b", "{b")]
     [Arguments("{0}", "a")]
+    [Arguments("{0,3}", "  a")]
+    [Arguments("b{0,-3}c{0}", "ba  ca")]
     public async Task AppendFormat_FullBuffer_Should_Grow(string format, string expected)
     {
         var builder = new CSharpCodeBuilder();
@@ -138,6 +140,61 @@ public partial class CSharpCodeBuilderTests
 
         _ = await Assert.That(full).IsTrue();
         _ = await Assert.That(builder.ToString()).IsEqualTo(content + expected);
+    }
+
+    [Test]
+    public async Task AppendFormat_RepeatedGrowth_Should_KeepWrittenText()
+    {
+        var builder = new CSharpCodeBuilder();
+        builder.IncrementIndent();
+        var text = new string('a', 1000);
+
+        _ = builder.AppendFormat(CultureInfo.InvariantCulture, "<{0}>{{{0}}}{1,2000}|{2,-9000}!", text, 42, "b");
+
+        var expected = $"    <{text}>{{{text}}}{"42".PadLeft(2000)}|{"b".PadRight(9000)}!";
+        _ = await Assert.That(builder.ToString()).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task AppendFormat_IndentationBeyondBuffer_Should_Grow()
+    {
+        var builder = new CSharpCodeBuilder();
+        for (var i = 0; i < 100; i++)
+        {
+            builder.IncrementIndent();
+        }
+
+        _ = builder.AppendFormat(CultureInfo.InvariantCulture, "{0}", "a");
+
+        _ = await Assert.That(builder.ToString()).IsEqualTo(new string(' ', 400) + "a");
+    }
+
+    [Test]
+    public async Task AppendFormat_InvalidFormatOnFullBuffer_Should_KeepContent()
+    {
+        var builder = new CSharpCodeBuilder();
+        var content = new string('x', builder.Capacity);
+        _ = builder.Append(content);
+
+        _ = Assert.Throws<FormatException>(() => builder.AppendFormat(CultureInfo.InvariantCulture, "text {0} {", "a"));
+
+        _ = await Assert.That(builder.ToString()).IsEqualTo(content);
+    }
+
+    [Test]
+    public async Task AppendFormat_NewBuilder_Should_NotAllocateMoreThanAppend()
+    {
+        const string text = "public CustomerName CustomerName;";
+        const string name = "CustomerName";
+
+        var expected = MeasureAllocatedBytes(() => new CSharpCodeBuilder().Append(text).ToStringAndClear());
+        var allocated = MeasureAllocatedBytes(() =>
+            new CSharpCodeBuilder()
+                .AppendFormat(CultureInfo.InvariantCulture, "public {0} {1};", name, name)
+                .ToStringAndClear()
+        );
+
+        _ = await Assert.That(allocated).IsEqualTo(expected);
     }
 
     [Test]
