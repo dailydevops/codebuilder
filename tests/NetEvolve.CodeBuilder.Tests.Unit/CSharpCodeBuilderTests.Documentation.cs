@@ -1194,15 +1194,10 @@ public partial class CSharpCodeBuilderTests
     {
         var builder = new CSharpCodeBuilder(1 << 20);
         var lines = new ReusableLines("first", "", "second");
-        _ = builder.AppendXmlDocSummary(lines).AppendXmlDocRemarks(lines).AppendXmlDocExample(lines);
-        var before = GC.GetAllocatedBytesForCurrentThread();
 
-        for (var i = 0; i < 100; i++)
-        {
-            _ = builder.AppendXmlDocSummary(lines).AppendXmlDocRemarks(lines).AppendXmlDocExample(lines);
-        }
-
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        var allocated = MeasureAllocatedBytes(() =>
+            builder.AppendXmlDocSummary(lines).AppendXmlDocRemarks(lines).AppendXmlDocExample(lines)
+        );
         _ = await Assert.That(allocated).IsEqualTo(0L);
     }
 
@@ -1220,15 +1215,8 @@ public partial class CSharpCodeBuilderTests
         var actual = AppendAll(new CSharpCodeBuilder(), lineSource, pairSource).ToString();
 
         var builder = new CSharpCodeBuilder(1 << 20);
-        _ = AppendAll(builder, lineSource, pairSource);
-        var before = GC.GetAllocatedBytesForCurrentThread();
 
-        for (var i = 0; i < 100; i++)
-        {
-            _ = AppendAll(builder, lineSource, pairSource);
-        }
-
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        var allocated = MeasureAllocatedBytes(() => AppendAll(builder, lineSource, pairSource));
 
         using (Assert.Multiple())
         {

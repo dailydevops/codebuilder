@@ -137,21 +137,10 @@ public partial class CSharpCodeBuilderTests
         var builder = new CSharpCodeBuilder(1 << 20);
         var text = "a\r\n\nb";
         var value = 123456;
-        _ = builder.AppendLines(text).AppendLines($"{text}\n{value:X}").AppendText($"{text}");
-        var allocated = long.MaxValue;
 
-        // The counter can also change because of tests that run in parallel; a real allocation shows in every attempt.
-        for (var attempt = 0; attempt < 5 && allocated != 0; attempt++)
-        {
-            var before = GC.GetAllocatedBytesForCurrentThread();
-
-            for (var i = 0; i < 100; i++)
-            {
-                _ = builder.AppendLines(text).AppendLines($"{text}\n{value:X}").AppendText($"{text}");
-            }
-
-            allocated = Math.Min(allocated, GC.GetAllocatedBytesForCurrentThread() - before);
-        }
+        var allocated = MeasureAllocatedBytes(() =>
+            builder.AppendLines(text).AppendLines($"{text}\n{value:X}").AppendText($"{text}")
+        );
         _ = await Assert.That(allocated).IsEqualTo(0L);
     }
 

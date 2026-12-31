@@ -11,15 +11,10 @@ public partial class CSharpCodeBuilderTests
     {
         var builder = new CSharpCodeBuilder(1 << 20);
         var value = 123456;
-        _ = builder.AppendInterpolated($"{value}{value:X}{value, 10}{value, -10:X}");
-        var before = GC.GetAllocatedBytesForCurrentThread();
 
-        for (var i = 0; i < 100; i++)
-        {
-            _ = builder.AppendInterpolated($"{value}{value:X}{value, 10}{value, -10:X}");
-        }
-
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        var allocated = MeasureAllocatedBytes(() =>
+            builder.AppendInterpolated($"{value}{value:X}{value, 10}{value, -10:X}")
+        );
         _ = await Assert.That(allocated).IsEqualTo(0L);
     }
 
