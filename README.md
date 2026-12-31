@@ -106,7 +106,7 @@ public class HelloWorld
 }
 ```
 
-`ToStringAndClear()` returns the text and gives the memory of the builder back to a shared pool. Use `ToString()` if you want to continue with the same text.
+`ToStringAndClear()` returns the text and gives the memory of the builder back for reuse. Use `ToString()` if you want to continue with the same text.
 
 #### Working with Indentation
 
@@ -351,7 +351,7 @@ var second = builder.ToStringAndClear(); // Last text: give the memory back
 
 ## ⚡ Performance
 
-The builder writes into one array from the shared array pool of .NET. Measured examples:
+The builder writes into one array, which it reuses: an array of 256 characters is kept per thread, larger ones come from the shared array pool of .NET. Measured examples:
 
 - **Large file** (about 525,000 characters): 41 % less time than version 1.3.0 on .NET 10, but 1.49 times the allocated memory. On .NET Framework 4.8, the time is about the same.
 - **Text with several lines:** `AppendLines($"...")` takes 72 % less time on .NET 10 and 73 % less on .NET Framework 4.8 than splitting the text and calling `AppendLine` for every line.
@@ -360,7 +360,7 @@ Not every case is faster than before: [From a StringBuilder Wrapper to a Low-All
 
 To get the most out of it:
 
-- **Finish with `ToStringAndClear()`**, so that the next builder can reuse the array. This matters most for many small builders: on .NET 10, they take 87 % less time than with `ToString()`. With `ToString()`, they need about 2.5 times the time of version 1.3.0 there. On .NET Framework 4.8, they take 14 % less time than with `ToString()`.
+- **Finish with `ToStringAndClear()`**, so that the next builder can reuse the array and needs no new one.
 - **Set the initial capacity** if you know the size roughly. The default is room for 256 characters, and every growth copies the text.
 - **Use `AppendInterpolated`, `AppendLineInterpolated` and `AppendLines($"...")`** instead of `Append($"...")`. Strings, `int` and `long` without a format need no temporary string on any runtime. Other values, such as `{number:X8}`, a `Guid` or an `int?`, still need one in the .NET Standard builds.
 - **Prefer `EnterScope()` to `Scope()`**, which allocates an object per block.
@@ -498,7 +498,7 @@ public async Task Save(string path, bool overwrite)
 | `CopyTo(char[])` | Copies the content to an existing array without creating a string, for example for a second pass over the text |
 | `ToString()` | Returns the built string |
 | `ToString(int, int)` | Returns a part of the built string, for example without the last line break |
-| `ToStringAndClear()` | Returns the built string, clears the builder and returns its memory to the shared pool |
+| `ToStringAndClear()` | Returns the built string, clears the builder and gives its memory back for reuse |
 
 ### Properties
 

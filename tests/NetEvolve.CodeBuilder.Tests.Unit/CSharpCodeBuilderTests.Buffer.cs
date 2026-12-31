@@ -2,6 +2,7 @@ namespace NetEvolve.CodeBuilder.Tests.Unit;
 
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 
 public partial class CSharpCodeBuilderTests
@@ -40,6 +41,40 @@ public partial class CSharpCodeBuilderTests
         _ = await Assert.That(results[1]).IsEqualTo(new string('a', 1000));
         _ = await Assert.That(results[2]).IsEqualTo(new string('b', 1000));
         _ = await Assert.That(results[3]).IsEqualTo(new string('c', 1000));
+    }
+
+    [Test]
+    public async Task Spare_Memory_Should_Not_Be_Shared_Between_Builders()
+    {
+        // No await before the end: the spare array belongs to the thread.
+        var released = new CSharpCodeBuilder();
+        _ = released.ToStringAndClear();
+        _ = released.ToStringAndClear();
+        var first = new CSharpCodeBuilder().Append('a');
+        var second = new CSharpCodeBuilder().Append('b');
+
+        // Released on another thread, which then hands the array to its own builders only.
+        CSharpCodeBuilder? third = null;
+        var thread = new System.Threading.Thread(() =>
+        {
+            _ = second.ToStringAndClear();
+            third = new CSharpCodeBuilder().Append('c');
+        });
+        thread.Start();
+        thread.Join();
+        var fourth = new CSharpCodeBuilder().Append('d');
+        _ = second.Append('e');
+
+        // Growth gives the small array back as well.
+        _ = first.Append('a', 1000);
+        var fifth = new CSharpCodeBuilder().Append('f');
+        var results = new[] { first, second, third!, fourth, fifth }.Select(b => b.ToString()).ToArray();
+
+        _ = await Assert.That(results[0]).IsEqualTo(new string('a', 1001));
+        _ = await Assert.That(results[1]).IsEqualTo("e");
+        _ = await Assert.That(results[2]).IsEqualTo("c");
+        _ = await Assert.That(results[3]).IsEqualTo("d");
+        _ = await Assert.That(results[4]).IsEqualTo("f");
     }
 
     [Test]
