@@ -1206,6 +1206,92 @@ public partial class CSharpCodeBuilderTests
         _ = await Assert.That(allocated).IsEqualTo(0L);
     }
 
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task AppendXmlDoc_ListOrArray_Should_MatchLazySequenceAndNotAllocate(bool useList)
+    {
+        string[] lines = ["first", "", "second"];
+        (string, string)[] pairs = [("A", "first"), ("", "skipped"), ("B", "second")];
+        var lineSource = useList ? (IEnumerable<string>)new List<string>(lines) : lines;
+        var pairSource = useList ? (IEnumerable<(string, string)>)new List<(string, string)>(pairs) : pairs;
+
+        var expected = AppendAll(new CSharpCodeBuilder(), lines.Select(x => x), pairs.Select(x => x)).ToString();
+        var actual = AppendAll(new CSharpCodeBuilder(), lineSource, pairSource).ToString();
+
+        var builder = new CSharpCodeBuilder(1 << 20);
+        _ = AppendAll(builder, lineSource, pairSource);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+
+        for (var i = 0; i < 100; i++)
+        {
+            _ = AppendAll(builder, lineSource, pairSource);
+        }
+
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        using (Assert.Multiple())
+        {
+            _ = await Assert.That(actual).IsEqualTo(expected);
+            _ = await Assert.That(allocated).IsEqualTo(0L);
+        }
+
+        static CSharpCodeBuilder AppendAll(
+            CSharpCodeBuilder builder,
+            IEnumerable<string> lines,
+            IEnumerable<(string, string)> pairs
+        ) =>
+            builder
+                .AppendXmlDocSummary(lines)
+                .AppendXmlDocParams(pairs)
+                .AppendXmlDocRemarks(lines)
+                .AppendXmlDocExceptions(pairs)
+                .AppendXmlDocExample(lines)
+                .AppendXmlDocTypeParams(pairs);
+    }
+
+    [Test]
+    public async Task AppendXmlDocSummary_LazySequence_Should_EnumerateOnceAndDispose()
+    {
+        var started = 0;
+        var disposed = 0;
+
+        _ = new CSharpCodeBuilder().AppendXmlDocSummary(Lines());
+
+        using (Assert.Multiple())
+        {
+            _ = await Assert.That(started).IsEqualTo(1);
+            _ = await Assert.That(disposed).IsEqualTo(1);
+        }
+
+        IEnumerable<string> Lines()
+        {
+            started++;
+            try
+            {
+                yield return "first";
+            }
+            finally
+            {
+                disposed++;
+            }
+        }
+    }
+
+    [Test]
+    public async Task AppendXmlDocSummary_DerivedListWithOwnEnumerator_Should_UseIt()
+    {
+        var result = new CSharpCodeBuilder().AppendXmlDocSummary(new UpperCaseLines { "first" }).ToString();
+
+        _ = await Assert.That(result).Contains("/// FIRST");
+    }
+
+    private sealed class UpperCaseLines : List<string>, IEnumerable<string>
+    {
+        IEnumerator<string> IEnumerable<string>.GetEnumerator() =>
+            this.Select(line => line.ToUpperInvariant()).GetEnumerator();
+    }
+
     // Is its own enumerator, so that every measured byte comes from the builder.
     private sealed class ReusableLines(params string[] lines) : IEnumerable<string>, IEnumerator<string>
     {

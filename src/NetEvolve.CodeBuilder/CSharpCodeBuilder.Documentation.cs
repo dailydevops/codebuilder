@@ -51,28 +51,8 @@ public partial class CSharpCodeBuilder
     /// <param name="summaryLines">The summary lines to include in the documentation.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
     /// <remarks>If <paramref name="summaryLines"/> is <see langword="null"/>, empty, or every element is <see langword="null"/> or empty, the method returns without appending anything.</remarks>
-    public CSharpCodeBuilder AppendXmlDocSummary(IEnumerable<string>? summaryLines)
-    {
-        if (summaryLines is null)
-        {
-            return this;
-        }
-
-        CSharpCodeBuilder? builder = null;
-
-        foreach (var line in summaryLines)
-        {
-            if (string.IsNullOrEmpty(line))
-            {
-                continue;
-            }
-
-            builder ??= EnsureNewLineForXmlDoc().AppendLine("/// <summary>");
-            builder = builder.Append("/// ").AppendDocText(line).AppendLine();
-        }
-
-        return builder?.AppendLine("/// </summary>") ?? this;
-    }
+    public CSharpCodeBuilder AppendXmlDocSummary(IEnumerable<string>? summaryLines) =>
+        AppendDocLines(summaryLines, "/// <summary>", "/// </summary>");
 
     /// <summary>
     /// Appends an XML documentation param element.
@@ -102,21 +82,8 @@ public partial class CSharpCodeBuilder
     /// <param name="parameters">A collection of parameter name and description pairs.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
     /// <remarks>If the parameters collection is null or empty, the method returns without appending anything.</remarks>
-    public CSharpCodeBuilder AppendXmlDocParams(IEnumerable<(string Name, string Description)>? parameters)
-    {
-        if (parameters is null)
-        {
-            return this;
-        }
-
-        var builder = this;
-        foreach (var (name, description) in parameters)
-        {
-            builder = builder.AppendXmlDocParam(name, description);
-        }
-
-        return builder;
-    }
+    public CSharpCodeBuilder AppendXmlDocParams(IEnumerable<(string Name, string Description)>? parameters) =>
+        AppendDocPairs(parameters, static (builder, name, description) => builder.AppendXmlDocParam(name, description));
 
     /// <summary>
     /// Appends an XML documentation returns element.
@@ -161,28 +128,8 @@ public partial class CSharpCodeBuilder
     /// <param name="remarksLines">The remarks lines to include in the documentation.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
     /// <remarks>If <paramref name="remarksLines"/> is <see langword="null"/>, empty, or every element is <see langword="null"/> or empty, the method returns without appending anything.</remarks>
-    public CSharpCodeBuilder AppendXmlDocRemarks(IEnumerable<string>? remarksLines)
-    {
-        if (remarksLines is null)
-        {
-            return this;
-        }
-
-        CSharpCodeBuilder? builder = null;
-
-        foreach (var line in remarksLines)
-        {
-            if (string.IsNullOrEmpty(line))
-            {
-                continue;
-            }
-
-            builder ??= EnsureNewLineForXmlDoc().AppendLine("/// <remarks>");
-            builder = builder.Append("/// ").AppendDocText(line).AppendLine();
-        }
-
-        return builder?.AppendLine("/// </remarks>") ?? this;
-    }
+    public CSharpCodeBuilder AppendXmlDocRemarks(IEnumerable<string>? remarksLines) =>
+        AppendDocLines(remarksLines, "/// <remarks>", "/// </remarks>");
 
     /// <summary>
     /// Appends an XML documentation exception element.
@@ -223,21 +170,10 @@ public partial class CSharpCodeBuilder
     /// <param name="exceptions">A collection of exception type and description pairs.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
     /// <remarks>If the exceptions collection is null or empty, the method returns without appending anything.</remarks>
-    public CSharpCodeBuilder AppendXmlDocExceptions(IEnumerable<(string Type, string Description)>? exceptions)
-    {
-        if (exceptions is null)
-        {
-            return this;
-        }
-
-        var builder = this;
-        foreach (var (type, description) in exceptions)
-        {
-            builder = builder.AppendXmlDocException(type, description);
-        }
-
-        return builder;
-    }
+    public CSharpCodeBuilder AppendXmlDocExceptions(IEnumerable<(string Type, string Description)>? exceptions) =>
+        AppendDocPairs(exceptions, static (builder, type, description) =>
+            builder.AppendXmlDocException(type, description)
+        );
 
     /// <summary>
     /// Appends an XML documentation example element.
@@ -266,28 +202,8 @@ public partial class CSharpCodeBuilder
     /// <param name="exampleLines">The example lines to include in the documentation.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
     /// <remarks>If <paramref name="exampleLines"/> is <see langword="null"/>, empty, or every element is <see langword="null"/> or empty, the method returns without appending anything.</remarks>
-    public CSharpCodeBuilder AppendXmlDocExample(IEnumerable<string>? exampleLines)
-    {
-        if (exampleLines is null)
-        {
-            return this;
-        }
-
-        CSharpCodeBuilder? builder = null;
-
-        foreach (var line in exampleLines)
-        {
-            if (string.IsNullOrEmpty(line))
-            {
-                continue;
-            }
-
-            builder ??= EnsureNewLineForXmlDoc().AppendLine("/// <example>");
-            builder = builder.Append("/// ").AppendDocText(line).AppendLine();
-        }
-
-        return builder?.AppendLine("/// </example>") ?? this;
-    }
+    public CSharpCodeBuilder AppendXmlDocExample(IEnumerable<string>? exampleLines) =>
+        AppendDocLines(exampleLines, "/// <example>", "/// </example>");
 
     /// <summary>
     /// Appends an XML documentation see element for cross-references.
@@ -377,21 +293,10 @@ public partial class CSharpCodeBuilder
     /// <param name="typeParameters">A collection of type parameter name and description pairs.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
     /// <remarks>If the type parameters collection is null or empty, the method returns without appending anything.</remarks>
-    public CSharpCodeBuilder AppendXmlDocTypeParams(IEnumerable<(string, string)>? typeParameters)
-    {
-        if (typeParameters is null)
-        {
-            return this;
-        }
-
-        var builder = this;
-        foreach (var (name, description) in typeParameters)
-        {
-            builder = builder.AppendXmlDocTypeParam(name, description);
-        }
-
-        return builder;
-    }
+    public CSharpCodeBuilder AppendXmlDocTypeParams(IEnumerable<(string, string)>? typeParameters) =>
+        AppendDocPairs(typeParameters, static (builder, name, description) =>
+            builder.AppendXmlDocTypeParam(name, description)
+        );
 
     /// <summary>
     /// Appends an inheritdoc XML documentation element.
@@ -436,6 +341,98 @@ public partial class CSharpCodeBuilder
         }
 
         return docBuilder.Append(">").AppendDocText(content).Append("</").AppendDocText(elementName).AppendLine(">");
+    }
+
+    // Lists and arrays are iterated by index, because the enumerator behind the interface is an allocation. The exact
+    // type check is on purpose: a type derived from List<T> can bring its own IEnumerable<T> implementation.
+    private CSharpCodeBuilder AppendDocLines(IEnumerable<string>? lines, string startTag, string endTag)
+    {
+        if (lines is null)
+        {
+            return this;
+        }
+
+        var isStarted = false;
+
+        if (lines.GetType() == typeof(List<string>))
+        {
+            var list = (List<string>)lines;
+            for (var i = 0; i < list.Count; i++)
+            {
+                isStarted = AppendDocLine(list[i], startTag, isStarted);
+            }
+        }
+        else if (lines is string[] array)
+        {
+            foreach (var line in array)
+            {
+                isStarted = AppendDocLine(line, startTag, isStarted);
+            }
+        }
+        else
+        {
+            foreach (var line in lines)
+            {
+                isStarted = AppendDocLine(line, startTag, isStarted);
+            }
+        }
+
+        return isStarted ? AppendLine(endTag) : this;
+    }
+
+    // Writes the start tag in front of the first line with content. Returns whether the start tag has been written.
+    private bool AppendDocLine(string? line, string startTag, bool isStarted)
+    {
+        if (string.IsNullOrEmpty(line))
+        {
+            return isStarted;
+        }
+
+        if (!isStarted)
+        {
+            _ = EnsureNewLineForXmlDoc().AppendLine(startTag);
+        }
+
+        _ = Append("/// ").AppendDocText(line).AppendLine();
+        return true;
+    }
+
+    // Same iteration as in AppendDocLines.
+    private CSharpCodeBuilder AppendDocPairs(
+        IEnumerable<(string, string)>? pairs,
+        Func<CSharpCodeBuilder, string, string, CSharpCodeBuilder> append
+    )
+    {
+        if (pairs is null)
+        {
+            return this;
+        }
+
+        if (pairs.GetType() == typeof(List<(string, string)>))
+        {
+            var list = (List<(string, string)>)pairs;
+            for (var i = 0; i < list.Count; i++)
+            {
+                var (name, description) = list[i];
+                _ = append(this, name, description);
+            }
+        }
+        else if (pairs is (string, string)[] array)
+        {
+            foreach (var (name, description) in array)
+            {
+                _ = append(this, name, description);
+            }
+        }
+        else
+        {
+            foreach (var (name, description) in pairs)
+            {
+                _ = append(this, name, description);
+            }
+        }
+
+        return this;
     }
 
     /// <summary>
