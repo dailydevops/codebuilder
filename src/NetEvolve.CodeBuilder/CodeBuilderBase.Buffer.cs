@@ -301,7 +301,10 @@ public partial class CodeBuilderBase
         ThrowIfNegative(capacity, nameof(capacity));
         if (capacity > _buffer.Length)
         {
-            ReplaceBuffer(RentCopy(capacity));
+            // At least doubled: the pool of .NET Framework does not round up large sizes, so that repeated calls with
+            // a slightly larger capacity would copy the whole text every time.
+            var doubled = (int)Math.Min((uint)_buffer.Length * 2, MaxDoubledCapacity);
+            ReplaceBuffer(RentCopy(Math.Max(capacity, doubled)));
         }
     }
 
