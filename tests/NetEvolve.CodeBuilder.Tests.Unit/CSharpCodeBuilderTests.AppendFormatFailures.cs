@@ -19,10 +19,17 @@ public partial class CSharpCodeBuilderTests
         [
             builder => builder.AppendFormat(format!, 1),
             builder => builder.AppendFormat(format!, 1, 2),
+            builder => builder.AppendFormat(format!, 1, 2, 3),
+            builder => builder.AppendFormat(format!, 1, 2, 3, 4),
             builder => builder.AppendFormat(CultureInfo.InvariantCulture, format!, 1),
+            builder => builder.AppendFormat(CultureInfo.InvariantCulture, format!, 1, 2),
+            builder => builder.AppendFormat(CultureInfo.InvariantCulture, format!, 1, 2, 3),
             builder => builder.AppendLineFormat(format!, 1),
             builder => builder.AppendLineFormat(format!, 1, 2),
+            builder => builder.AppendLineFormat(format!, 1, 2, 3),
             builder => builder.AppendLineFormat(CultureInfo.InvariantCulture, format!, 1),
+            builder => builder.AppendLineFormat(CultureInfo.InvariantCulture, format!, 1, 2),
+            builder => builder.AppendLineFormat(CultureInfo.InvariantCulture, format!, 1, 2, 3),
         ];
 
         foreach (var call in calls)

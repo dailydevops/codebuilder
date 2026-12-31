@@ -16,6 +16,8 @@ public partial class CSharpCodeBuilderTests
     [Arguments("format")]
     [Arguments("format with provider")]
     [Arguments("format single argument")]
+    [Arguments("format two arguments")]
+    [Arguments("format three arguments")]
     public async Task Append_ZeroLength_Should_NotWriteIndentation(string overload)
     {
         var builder = new CSharpCodeBuilder();
@@ -58,6 +60,12 @@ public partial class CSharpCodeBuilderTests
                 break;
             case "format with provider":
                 _ = builder.AppendFormat((IFormatProvider?)null, "{0}", "");
+                break;
+            case "format two arguments":
+                _ = builder.AppendFormat(CultureInfo.InvariantCulture, "{0}{1}", null, "");
+                break;
+            case "format three arguments":
+                _ = builder.AppendFormat(CultureInfo.InvariantCulture, "{0}{1}{2}", null, "", null);
                 break;
             default:
                 _ = builder.AppendFormat("{0}", (object?)null);
