@@ -9,7 +9,7 @@ using System.Runtime.CompilerServices;
 /// <remarks>
 /// This handler is instantiated by the compiler when an interpolated string is passed to
 /// <see cref="CSharpCodeBuilder.AppendLines(ref CSharpLinesInterpolatedStringHandler)"/> or
-/// <see cref="CSharpCodeBuilder.AppendText"/>.
+/// <see cref="CSharpCodeBuilder.AppendText(ref CSharpLinesInterpolatedStringHandler)"/>.
 /// It appends each literal and formatted part directly to the builder. Every line, also inside a value, starts with the
 /// current indentation; empty lines stay empty.
 /// </remarks>
@@ -205,6 +205,24 @@ public ref struct CSharpLinesInterpolatedStringHandler
         if (!value.IsEmpty)
         {
             _pendingCarriageReturn = _owner.HandlerAppendLines(value, _pendingCarriageReturn);
+        }
+    }
+
+    /// <summary>Appends a <see cref="ReadOnlySpan{T}"/> value with alignment from the interpolated string.</summary>
+    /// <param name="value">The span to append.</param>
+    /// <param name="alignment">Minimum width; negative values left-align.</param>
+    public void AppendFormatted(scoped ReadOnlySpan<char> value, int alignment)
+    {
+        var padding = Math.Abs(alignment) - value.Length;
+        if (alignment > 0)
+        {
+            AppendPadding(padding);
+        }
+
+        AppendFormatted(value);
+        if (alignment < 0)
+        {
+            AppendPadding(padding);
         }
     }
 }

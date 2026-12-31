@@ -33,6 +33,35 @@ public ref struct CSharpInterpolatedStringHandler
         builder?.HandlerReserve(literalLength, formattedCount);
     }
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="CSharpInterpolatedStringHandler"/> struct for a conditional append.
+    /// </summary>
+    /// <param name="literalLength">The total length of all literal parts (hint for capacity).</param>
+    /// <param name="formattedCount">The number of formatted holes in the interpolated string.</param>
+    /// <param name="builder">The <see cref="CSharpCodeBuilder"/> to append to.</param>
+    /// <param name="condition">The condition of the call.</param>
+    /// <param name="shouldAppend">
+    /// Receives <paramref name="condition"/>. If it is <see langword="false"/>, the compiler neither evaluates nor appends
+    /// any part of the interpolated string.
+    /// </param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public CSharpInterpolatedStringHandler(
+        int literalLength,
+        int formattedCount,
+        CSharpCodeBuilder builder,
+        bool condition,
+        out bool shouldAppend
+    )
+    {
+        _owner = builder;
+        _indentEnsured = false;
+        shouldAppend = condition;
+        if (condition)
+        {
+            builder?.HandlerReserve(literalLength, formattedCount);
+        }
+    }
+
     private void EnsureIndented()
     {
         if (!_indentEnsured)
@@ -271,5 +300,23 @@ public ref struct CSharpInterpolatedStringHandler
 
         EnsureIndented();
         _owner.HandlerRawAppend(value);
+    }
+
+    /// <summary>Appends a <see cref="ReadOnlySpan{T}"/> value with alignment from the interpolated string.</summary>
+    /// <param name="value">The span to append.</param>
+    /// <param name="alignment">Minimum width; negative values left-align.</param>
+    public void AppendFormatted(scoped ReadOnlySpan<char> value, int alignment)
+    {
+        var padding = Math.Abs(alignment) - value.Length;
+        if (alignment > 0)
+        {
+            AppendPadding(padding);
+        }
+
+        AppendFormatted(value);
+        if (alignment < 0)
+        {
+            AppendPadding(padding);
+        }
     }
 }
