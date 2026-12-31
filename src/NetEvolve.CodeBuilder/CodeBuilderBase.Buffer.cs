@@ -4,6 +4,9 @@ using System;
 using System.Buffers;
 using System.Globalization;
 using System.Runtime.CompilerServices;
+#if !NET8_0_OR_GREATER
+using System.Numerics;
+#endif
 
 // Unsafe code is intentional: netstandard2.0 has no fast copy between a string and an array.
 // Every copy is preceded by a check that the target range lies within the buffer.
@@ -202,11 +205,80 @@ public partial class CodeBuilderBase
     [MethodImpl(MethodImplOptions.NoInlining)]
     private void GrowForHint(long count)
     {
-        if (count <= int.MaxValue - _length)
+        if (count <= MaxDoubledCapacity - _length)
         {
             Grow((int)count);
         }
     }
+
+    /// <summary>
+    /// Makes room for a text whose lines are indented one by one, so that the buffer grows at most once for it.
+    /// </summary>
+    /// <param name="text">The text; not empty.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private protected void ReserveLines(string text)
+    {
+        // Nothing to do if one ordinary growth, which doubles the buffer, is enough even if every character were a line
+        // with spaces and "\r\n". Reading the actual settings makes short text slower.
+        if ((text.Length + 1L) * ((_indentLevel * 4L) + 2) > (_buffer.Length * 2L) - _length)
+        {
+            ReserveCountedLines(text);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void ReserveCountedLines(string text)
+    {
+        // Empty lines are not indented, so there are at most as many indented lines as other characters.
+        var lineBreaks = CountLineBreaks(text);
+        var indentedLines = Math.Min(lineBreaks + 1L, text.Length - lineBreaks);
+        var indentation = indentedLines * (UseTabs ? _indentLevel : _indentLevel * 4L);
+        var count = text.Length + (lineBreaks * (_newLine.Length - 1L)) + indentation;
+        if (count > _buffer.Length - _length)
+        {
+            GrowForHint(count);
+        }
+    }
+
+#if NET8_0_OR_GREATER
+    private static int CountLineBreaks(string text) => text.AsSpan().Count('\n');
+#else
+    private static unsafe int CountLineBreaks(string text)
+    {
+        var count = 0;
+        var index = 0;
+        fixed (char* source = text)
+        {
+            var lineFeed = new Vector<ushort>('\n');
+            while (text.Length - index >= Vector<ushort>.Count)
+            {
+                // Each element counts its own matches and must not overflow.
+                var blocks = Math.Min((text.Length - index) / Vector<ushort>.Count, ushort.MaxValue);
+                var matches = Vector<ushort>.Zero;
+                for (; blocks > 0; blocks--)
+                {
+                    matches -= Vector.Equals(*(Vector<ushort>*)(source + index), lineFeed); // A match is -1
+                    index += Vector<ushort>.Count;
+                }
+
+                for (var i = 0; i < Vector<ushort>.Count; i++)
+                {
+                    count += matches[i];
+                }
+            }
+
+            for (; index < text.Length; index++)
+            {
+                if (source[index] == '\n')
+                {
+                    count++;
+                }
+            }
+        }
+
+        return count;
+    }
+#endif
 
 #if NET6_0_OR_GREATER
     /// <summary>
@@ -343,7 +415,9 @@ public partial class CodeBuilderBase
         }
 
         var doubled = (int)Math.Min((uint)_buffer.Length * 2, MaxDoubledCapacity);
-        return Math.Max(_length + count, Math.Max(doubled, MinGrowCapacity));
+        // Room for a line break as well: text that fits exactly would otherwise make the end of the line grow again.
+        var required = (int)Math.Min((uint)(_length + count) + (uint)_newLine.Length, int.MaxValue);
+        return Math.Max(required, Math.Max(doubled, MinGrowCapacity));
     }
 
     private char[] RentCopy(int capacity)

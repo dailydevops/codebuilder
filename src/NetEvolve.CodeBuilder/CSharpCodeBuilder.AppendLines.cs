@@ -21,9 +21,13 @@ public partial class CSharpCodeBuilder
     /// </remarks>
     public CSharpCodeBuilder AppendLines(string? text)
     {
-        if (!string.IsNullOrEmpty(text) && HandlerAppendLines(text!, false))
+        if (!string.IsNullOrEmpty(text))
         {
-            HandlerAppendCarriageReturn();
+            ReserveLines(text!);
+            if (HandlerAppendLines(text!, false))
+            {
+                HandlerAppendCarriageReturn();
+            }
         }
 
         return AppendLine();
