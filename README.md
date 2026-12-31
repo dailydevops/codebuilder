@@ -373,6 +373,7 @@ public string GenerateInterface(string interfaceName, List<MethodSignature> meth
 | `Append(bool)` | Appends the string representation of a Boolean value |
 | `Append(char)` | Appends a character to the builder |
 | `Append(char, int)` | Appends a character repeated the specified number of times |
+| `Append(int)` / `Append(long)` | Appends the decimal digits of an integer, independent of the culture |
 | `Append(char[])` | Appends a character array to the builder |
 | `Append(char[], int, int)` | Appends a subset of a character array |
 | `Append(ReadOnlyMemory<char>)` | Appends read-only memory of characters |
@@ -386,6 +387,7 @@ public string GenerateInterface(string interfaceName, List<MethodSignature> meth
 | `AppendLine(bool)` | Appends a Boolean value followed by a line terminator |
 | `AppendLine(char)` | Appends a character followed by a line terminator |
 | `AppendLine(char, int)` | Appends a repeated character followed by a line terminator |
+| `AppendLine(int)` / `AppendLine(long)` | Appends an integer followed by a line terminator |
 | `AppendLine(char[])` | Appends a character array followed by a line terminator |
 | `AppendLine(char[], int, int)` | Appends a subset of character array followed by a line terminator |
 | `AppendLine(ReadOnlyMemory<char>)` | Appends read-only memory followed by a line terminator |
@@ -415,6 +417,7 @@ public string GenerateInterface(string interfaceName, List<MethodSignature> meth
 | `AppendIf(bool, bool)` | Conditionally appends a Boolean value |
 | `AppendIf(bool, char)` | Conditionally appends a character |
 | `AppendIf(bool, char, int)` | Conditionally appends a repeated character |
+| `AppendIf(bool, int)` / `AppendIf(bool, long)` | Conditionally appends an integer |
 | `AppendIf(bool, char[])` | Conditionally appends a character array |
 | `AppendIf(bool, char[], int, int)` | Conditionally appends a subset of character array |
 | `AppendIf(bool, ReadOnlyMemory<char>)` | Conditionally appends read-only memory |
@@ -428,6 +431,7 @@ public string GenerateInterface(string interfaceName, List<MethodSignature> meth
 | `AppendLineIf(bool, bool)` | Conditionally appends a Boolean value with line terminator |
 | `AppendLineIf(bool, char)` | Conditionally appends a character with line terminator |
 | `AppendLineIf(bool, char, int)` | Conditionally appends a repeated character with line terminator |
+| `AppendLineIf(bool, int)` / `AppendLineIf(bool, long)` | Conditionally appends an integer with line terminator |
 | `AppendLineIf(bool, char[])` | Conditionally appends a character array with line terminator |
 | `AppendLineIf(bool, char[], int, int)` | Conditionally appends a subset of character array with line terminator |
 | `AppendLineIf(bool, ReadOnlyMemory<char>)` | Conditionally appends read-only memory with line terminator |

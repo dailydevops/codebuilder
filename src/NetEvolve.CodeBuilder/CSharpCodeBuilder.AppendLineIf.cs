@@ -169,4 +169,24 @@ public partial class CSharpCodeBuilder
     /// <remarks>Appends either <see langword="true"/> or <see langword="false"/> based on the value if the condition is <see langword="true"/>.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendLineIf(bool condition, bool value) => condition ? AppendLine(value) : this;
+
+    /// <summary>
+    /// Appends an integer followed by a line terminator to the current builder if the specified condition is true.
+    /// </summary>
+    /// <param name="condition">The condition that determines whether to append the value.</param>
+    /// <param name="value">The integer to append.</param>
+    /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
+    /// <remarks>The decimal digits are written independent of the culture; see <see cref="Append(int)"/>.</remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public CSharpCodeBuilder AppendLineIf(bool condition, int value) => condition ? AppendLine(value) : this;
+
+    /// <summary>
+    /// Appends a 64-bit integer followed by a line terminator to the current builder if the specified condition is true.
+    /// </summary>
+    /// <param name="condition">The condition that determines whether to append the value.</param>
+    /// <param name="value">The integer to append.</param>
+    /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
+    /// <remarks>The decimal digits are written independent of the culture; see <see cref="Append(long)"/>.</remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public CSharpCodeBuilder AppendLineIf(bool condition, long value) => condition ? AppendLine(value) : this;
 }

@@ -169,4 +169,22 @@ public partial class CSharpCodeBuilder
     /// <remarks>Appends either <see langword="true"/> or <see langword="false"/> based on the value, followed by a line terminator.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendLine(bool value) => Append(value).AppendLine();
+
+    /// <summary>
+    /// Appends an integer followed by a line terminator to the current builder.
+    /// </summary>
+    /// <param name="value">The integer to append.</param>
+    /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
+    /// <remarks>The decimal digits are written independent of the culture; see <see cref="Append(int)"/>.</remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public CSharpCodeBuilder AppendLine(int value) => Append(value).AppendLine();
+
+    /// <summary>
+    /// Appends a 64-bit integer followed by a line terminator to the current builder.
+    /// </summary>
+    /// <param name="value">The integer to append.</param>
+    /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
+    /// <remarks>The decimal digits are written independent of the culture; see <see cref="Append(long)"/>.</remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public CSharpCodeBuilder AppendLine(long value) => Append(value).AppendLine();
 }
