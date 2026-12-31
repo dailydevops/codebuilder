@@ -1,6 +1,7 @@
 namespace NetEvolve.CodeBuilder;
 
 using System;
+using System.Runtime.CompilerServices;
 
 public partial class CSharpCodeBuilder
 {
@@ -93,6 +94,7 @@ public partial class CSharpCodeBuilder
     /// Arithmetic on characters has the type <see cref="int"/>: <c>Append('a' + 1)</c> appends <c>98</c>. Cast the
     /// result to <see cref="char"/> to append the character.
     /// </remarks>
+    [OverloadResolutionPriority(-1)] // A value with conversions to string and int binds to string.
     public CSharpCodeBuilder Append(int value) => Append((long)value);
 
     /// <summary>
@@ -101,6 +103,7 @@ public partial class CSharpCodeBuilder
     /// <param name="value">The integer to append.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
     /// <remarks>The decimal digits are written independent of the culture, with <c>'-'</c> as the negative sign.</remarks>
+    [OverloadResolutionPriority(-1)] // A value with conversions to string and int binds to string.
     public CSharpCodeBuilder Append(long value)
     {
         EnsureIndented();
@@ -334,6 +337,10 @@ public partial class CSharpCodeBuilder
     /// All other strings are appended after applying the current indentation at the start of a new line.
     /// The text is appended unchanged; embedded lines are not indented (see <see cref="AppendLines(string?)"/>). If it ends
     /// with a line break, the next append is indented. The other text, format and interpolation overloads behave the same way.
+    /// A multi-line string literal that is built from several appends therefore gets additional spaces inside; write such
+    /// a literal with one <see cref="AppendInterpolated"/> call.
+    /// <para>Only this method and <see cref="Append(char)"/> treat brackets, braces and <c>'\0'</c> as special. All other
+    /// overloads, for example for spans, arrays, pointers and ranges, write them unchanged.</para>
     /// </remarks>
     public CSharpCodeBuilder Append(string? value)
     {

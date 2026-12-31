@@ -158,6 +158,8 @@ builder.NewLine = "\n"; // Same output on every operating system, default is Env
 
 Supported values are `"\n"`, `"\r\n"` and `"\r"`. Line breaks inside longer appended text are not changed, except by `AppendLines` and `AppendText`.
 
+A text that ends with a line break indents the next append. If you build a multi-line string literal of the generated code from several appends, it therefore gets additional spaces. Write such a literal with one `AppendInterpolated` call.
+
 ### Advanced Features
 
 #### Interpolated Strings
@@ -228,6 +230,8 @@ namespace MyNamespace
 - `AppendLines` always writes a line terminator after the last line. `null` and an empty text write the line terminator only. `AppendText` writes nothing for an empty text.
 - In the middle of a line, the first line of the text continues that line.
 - Braces do not change the indentation level.
+- Lines inside a multi-line string literal of the text are indented and get `NewLine` too, which changes the value of a verbatim literal. Write such a literal with one `AppendInterpolated` call.
+- A single `\r`, U+0085, U+2028 and U+2029 end a line in C#, but `AppendLines` and `AppendText` do not split there. Inside a raw string literal, the compiler can then report CS8999.
 
 #### Conditional Code Generation
 
@@ -351,6 +355,8 @@ builder.AppendLine("// Second file");
 var second = builder.ToStringAndClear(); // Last text: give the memory back
 ```
 
+Call `Clear()` and `ToStringAndClear()` only when all scopes are closed. Inside an open scope, the generated code is unbalanced.
+
 ## ⚡ Performance
 
 The builder writes into one array, which it reuses: an array of 256 characters is kept per thread, larger ones come from the shared array pool of .NET. Measured examples:
@@ -362,7 +368,7 @@ Not every case is faster than before: [From a StringBuilder Wrapper to a Low-All
 
 To get the most out of it:
 
-- **Finish with `ToStringAndClear()`**, so that the next builder can reuse the array and needs no new one.
+- **Finish with `ToStringAndClear()`**, so that the next builder can reuse the array and needs no new one. On .NET Framework, the shared pool keeps arrays of up to 1,048,576 characters; a builder that needs a larger one allocates it every time.
 - **Set the initial capacity** if you know the size roughly. The default is room for 256 characters, and every growth copies the text.
 - **Use `AppendInterpolated`, `AppendLineInterpolated` and `AppendLines($"...")`** instead of `Append($"...")`. Strings, `int` and `long` without a format need no temporary string on any runtime. Other values, such as `{number:X8}`, a `Guid` or an `int?`, still need one in the .NET Standard builds.
 - **Prefer `EnterScope()` to `Scope()`**, which allocates an object per block.
@@ -452,6 +458,34 @@ public async Task Save(string path, bool overwrite)
     // Implementation here
 }
 ```
+
+## 🧩 Use in a Source Generator
+
+A generator has to bring its dependencies itself. Add the DLL to your analyzer package, next to the generator:
+
+```xml
+<ItemGroup>
+  <PackageReference Include="NetEvolve.CodeBuilder" Version="x.y.z" PrivateAssets="all" GeneratePathProperty="true" />
+  <None
+    Include="$(PkgNetEvolve_CodeBuilder)\lib\netstandard2.0\NetEvolve.CodeBuilder.dll"
+    Pack="true"
+    PackagePath="analyzers/dotnet/cs"
+    Visible="false"
+  />
+</ItemGroup>
+```
+
+The .NET Framework compiler, for example in Visual Studio and `MSBuild.exe`, loads only one `NetEvolve.CodeBuilder` assembly for all generators. If two generators ship different versions, the one that needs the newer version can fail with the warning CS8784 or CS8785 and generate no code. Use the latest version.
+
+## 🔄 Changes Since 1.3.0
+
+Check the following when you upgrade from 1.3.0:
+
+- A closing brace or bracket that is appended as `char`, also by `Scope()`, starts a new line (`x}` becomes `x` and `}`).
+- `AppendLine` with a single brace or bracket writes no empty line after it.
+- A text that ends with a line break indents the next append.
+- With C# 13 or later, `AppendFormat($"...")` formats with the invariant culture.
+- `AppendLine(null, 0, 0)` and `AppendLineIf(condition, null, 0, 0)` no longer compile (CS0121). Cast the `null`, for example to `string?`.
 
 ## 📚 API Reference
 
@@ -625,7 +659,7 @@ Values are formatted with the invariant culture.
 |--------|-------------|
 | `Indent()` | Appends one indentation unit (a tab or four spaces) without changing the indentation level |
 
-The indentation level changes automatically when you append `{`, `}`, `[` or `]` as a `char` or as a single-character `string`, and when you use one of the scope methods. Braces inside longer strings, format strings and interpolated strings do not change the level.
+The indentation level changes automatically when you append `{`, `}`, `[` or `]` as a `char` or as a single-character `string`, and when you use one of the scope methods. All other overloads, for example for spans, arrays and ranges, write these characters unchanged. Braces inside longer strings, format strings and interpolated strings do not change the level.
 
 ## 🤝 Contributing
 

@@ -17,6 +17,8 @@ public partial class CSharpCodeBuilder
     /// <item><description>A line terminator is always written after the last line. A text that ends with a line break therefore ends with an empty line. <see langword="null"/> and an empty text write the line terminator only.</description></item>
     /// <item><description>If the current position is mid-line, the first line continues that line without indentation.</description></item>
     /// <item><description>Braces and brackets are ordinary text, also alone on a line. The indentation level does not change.</description></item>
+    /// <item><description>Lines inside a multi-line string literal of the text are indented and get <see cref="CodeBuilderBase.NewLine"/> like all other lines, which changes the value of a verbatim literal. Write such a literal with one <see cref="AppendInterpolated"/> call.</description></item>
+    /// <item><description>A single <c>'\r'</c>, U+0085, U+2028 and U+2029 end a line in C#, but not here. The text after them is not indented, so inside a raw string literal the compiler can report CS8999.</description></item>
     /// </list>
     /// </remarks>
     public CSharpCodeBuilder AppendLines(string? text)
