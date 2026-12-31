@@ -65,7 +65,11 @@ public partial class CSharpCodeBuilderTests
         var growths = _growthLineCounts
             .Select(count => string.Concat(Enumerable.Repeat(line, count)))
             .SelectMany(text => new[] { text, text + "last", text + "\r" })
-            .SelectMany(text => CountGrowths(b => b.AppendLines(text), newLine, indentLevel)) // Compares the text
+            .SelectMany(text =>
+                new Action<CSharpCodeBuilder>[] { b => b.AppendLines(text), b => b.AppendLines($"{text}") }.SelectMany(
+                    append => CountGrowths(append, newLine, indentLevel) // Compares the text
+                )
+            )
             .Max();
 
         // The space is estimated. A second growth doubles it to at least 2.5 times the text, which is enough for short

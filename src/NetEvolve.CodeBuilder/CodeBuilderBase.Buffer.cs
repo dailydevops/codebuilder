@@ -216,15 +216,15 @@ public partial class CodeBuilderBase
     /// <summary>
     /// Makes room for a text whose lines are indented one by one, so that the buffer seldom grows more than once for it.
     /// </summary>
-    /// <param name="text">The text; not empty.</param>
+    /// <param name="length">The length of the text.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private protected void ReserveLines(string text)
+    private protected void ReserveLines(int length)
     {
-        if (text.Length > _buffer.Length - _length)
+        if (length > _buffer.Length - _length)
         {
             // An estimate, because counting the lines costs more than a rare second growth. A quarter per level is the
             // indentation of lines with 16 characters on average; at least a quarter, for longer line terminators.
-            GrowForHint(text.Length + (text.Length / 4L * Math.Max(_indentLevel, 1)));
+            GrowForHint(length + (length / 4L * Math.Max(_indentLevel, 1)));
         }
     }
 
