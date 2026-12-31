@@ -33,7 +33,7 @@ public partial class CSharpCodeBuilder
             return this;
         }
 
-        EnsureIndented();
+        EnsureIndented(repeatCount);
         AppendRepeated(value, repeatCount);
         return this;
     }
@@ -141,7 +141,7 @@ public partial class CSharpCodeBuilder
             return this;
         }
 
-        EnsureIndented();
+        EnsureIndented(charCount);
         // On .NET Framework, pinning the array and adding the index is slower than a span.
         fixed (char* source = &value[startIndex])
         {
@@ -165,7 +165,7 @@ public partial class CSharpCodeBuilder
             return this;
         }
 
-        EnsureIndented();
+        EnsureIndented(value.Length);
         fixed (char* source = &value[0])
         {
             AppendChars(source, value.Length);
@@ -191,7 +191,7 @@ public partial class CSharpCodeBuilder
             return this;
         }
 
-        EnsureIndented();
+        EnsureIndented(length);
         AppendChars(value, length);
         TrackLineBreak(value[length - 1]);
         return this;
@@ -211,7 +211,7 @@ public partial class CSharpCodeBuilder
             return this;
         }
 
-        EnsureIndented();
+        EnsureIndented(value.Length);
         AppendChars(value.Span);
         TrackLineBreak();
         return this;
@@ -237,7 +237,7 @@ public partial class CSharpCodeBuilder
             return this;
         }
 
-        EnsureIndented();
+        EnsureIndented(slice.Length);
         AppendChars(slice.Span);
         TrackLineBreak();
         return this;
@@ -256,7 +256,7 @@ public partial class CSharpCodeBuilder
             return this;
         }
 
-        EnsureIndented();
+        EnsureIndented(value.Length);
         AppendChars(value);
         TrackLineBreak();
         return this;
@@ -282,7 +282,7 @@ public partial class CSharpCodeBuilder
             return this;
         }
 
-        EnsureIndented();
+        EnsureIndented(slice.Length);
         AppendChars(slice);
         TrackLineBreak();
         return this;
@@ -314,7 +314,7 @@ public partial class CSharpCodeBuilder
             return this;
         }
 
-        EnsureIndented();
+        EnsureIndented(count);
         fixed (char* source = value)
         {
             AppendChars(source + startIndex, count);
@@ -359,7 +359,7 @@ public partial class CSharpCodeBuilder
             return AppendLine(); // Handle new line characters
         }
 
-        EnsureIndented();
+        EnsureIndented(value.Length);
         AppendChars(value);
         TrackLineBreak(value[value.Length - 1]);
         return this;

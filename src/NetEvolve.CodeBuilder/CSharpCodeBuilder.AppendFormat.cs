@@ -402,7 +402,7 @@ public partial class CSharpCodeBuilder
     {
         if (buffer.Length != 0)
         {
-            EnsureIndented();
+            EnsureIndented(buffer.Length);
             AppendChars(buffer);
             TrackLineBreak();
         }

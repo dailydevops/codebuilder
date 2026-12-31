@@ -1,0 +1,150 @@
+namespace NetEvolve.CodeBuilder.Tests.Unit;
+
+using System;
+using System.Collections.Generic;
+using System.Diagnostics.Tracing;
+using System.Linq;
+
+public partial class CSharpCodeBuilderTests
+{
+    private static readonly int[] _growthTextLengths = [2, 60, 254, 256, 1024, 5000];
+    private static readonly int[] _growthLineCounts = [1, 17, 128, 1024];
+    private static readonly int[] _growthFreeCharacters = [0, 1, 2, 3, 12, 14, 60, 256];
+
+    [Test]
+    [NotInParallel] // The listener receives the events of the whole process and must not disturb allocation tests.
+    [MatrixDataSource]
+    public async Task AppendLine_Should_Grow_AtMostOnce(
+        [Matrix("\n", "\r\n")] string newLine,
+        [Matrix(0, 1, 3, 70)] int indentLevel
+    )
+    {
+        using var listener = new RentListener();
+        var texts = _growthTextLengths
+            .SelectMany(length => new[] { length, Math.Max(length - (indentLevel * 4), 2) })
+            .Select(length => new string('a', length));
+
+        var growths = texts.SelectMany(text =>
+            new Action<CSharpCodeBuilder>[]
+            {
+                b => b.AppendLine(text),
+                b => b.AppendLine(text, 0, text.Length),
+                b => b.AppendLine(text.AsSpan()),
+                b => b.AppendLine(text.AsSpan(), 0, text.Length),
+                b => b.AppendLine(text.AsMemory()),
+                b => b.AppendLine(text.AsMemory(), 0, text.Length),
+                b => b.AppendLine(text.ToCharArray()),
+                b => b.AppendLine(text.ToCharArray(), 0, text.Length),
+                b => AppendLinePointer(b, text),
+                b => b.AppendLine('a', text.Length),
+            }.SelectMany(append => CountGrowths(append, newLine, indentLevel))
+        );
+
+        _ = await Assert.That(growths.Max()).IsEqualTo(1);
+
+        static unsafe void AppendLinePointer(CSharpCodeBuilder builder, string text)
+        {
+            fixed (char* source = text)
+            {
+                _ = builder.AppendLine(source, text.Length);
+            }
+        }
+    }
+
+    [Test]
+    [NotInParallel] // The listener receives the events of the whole process and must not disturb allocation tests.
+    [MatrixDataSource]
+    public async Task AppendLines_Should_Grow_AtMostOnce(
+        [Matrix("\n", "\r\n")] string newLine,
+        [Matrix(0, 1, 3, 70)] int indentLevel,
+        [Matrix("\n", "\r\n", "a\n", "a\r\n", "ab\n\n", "return value;\n")] string line
+    )
+    {
+        using var listener = new RentListener();
+        var growths = _growthLineCounts
+            .Select(count => string.Concat(Enumerable.Repeat(line, count)))
+            .SelectMany(text => new[] { text, text + "last", text + "\r" })
+            .SelectMany(text => CountGrowths(b => b.AppendLines(text), newLine, indentLevel));
+
+        _ = await Assert.That(growths.Max()).IsEqualTo(1);
+    }
+
+    [Test]
+    [Arguments(65535)]
+    [Arguments(70000 * 32)]
+    public async Task AppendLines_ManyLineBreaks_Should_Reserve_ExactLength(int lineBreaks)
+    {
+        var builder = new CSharpCodeBuilder { NewLine = "\r\n" };
+        builder.IncrementIndent();
+
+        _ = builder.AppendLines(new string('\n', lineBreaks));
+
+        _ = await Assert.That(builder.Length).IsEqualTo((lineBreaks + 1) * 2);
+        _ = await Assert.That(builder.Capacity).IsLessThan(builder.Length * 2);
+    }
+
+    // Runs the call at the start of a line, with little space left, and compares the text with a builder that never grows.
+    private static List<int> CountGrowths(Action<CSharpCodeBuilder> append, string newLine, int indentLevel)
+    {
+        var growths = new List<int>();
+        foreach (var free in _growthFreeCharacters)
+        {
+            var expected = CreateBuilder(1 << 19, free);
+            append(expected);
+            var expectedText = expected.ToStringAndClear(); // Returns the large array to the pool
+
+            var builder = CreateBuilder(256, free);
+            var before = RentListener.Count;
+            append(builder);
+            growths.Add(RentListener.Count - before);
+
+            if (builder.ToString() != expectedText)
+            {
+                throw new InvalidOperationException($"The content differs with {free} free characters.");
+            }
+        }
+
+        return growths;
+
+        CSharpCodeBuilder CreateBuilder(int capacity, int free)
+        {
+            var builder = new CSharpCodeBuilder(capacity) { NewLine = newLine };
+            if (free < 256)
+            {
+                _ = builder.Append(new string('x', 256 - free - 1) + "\n");
+            }
+
+            for (var i = 0; i < indentLevel; i++)
+            {
+                builder.IncrementIndent();
+            }
+
+            return builder;
+        }
+    }
+
+    // Every growth rents one array. The pool raises the event on the thread that rents.
+    private sealed class RentListener : EventListener
+    {
+        [ThreadStatic]
+        private static int _count;
+
+        public static int Count => _count;
+
+        protected override void OnEventSourceCreated(EventSource eventSource)
+        {
+            if (eventSource.Name == "System.Buffers.ArrayPoolEventSource")
+            {
+                EnableEvents(eventSource, EventLevel.Verbose);
+            }
+        }
+
+        protected override void OnEventWritten(EventWrittenEventArgs eventData)
+        {
+            if (eventData.EventId == 1) // BufferRented
+            {
+                _count++;
+            }
+        }
+    }
+}
