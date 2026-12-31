@@ -9,7 +9,7 @@ using System.Globalization;
 public partial class CSharpCodeBuilderTests
 {
     [Test]
-    public async Task AppendFormat_TwoAndThreeArguments_Should_KeepMeaningOfExistingCalls()
+    public async Task AppendFormat_OneToThreeArguments_Should_KeepMeaningOfExistingCalls()
     {
         var german = CultureInfo.GetCultureInfo("de-DE");
         object?[] two = [1.5, "b"];
@@ -29,6 +29,9 @@ public partial class CSharpCodeBuilderTests
             (b => b.AppendFormat("{0}|{1}", strings), "a|b"),
             (b => b.AppendFormat(german, "{0}|{1}", two), "1,5|b"),
             (b => b.AppendFormat(null, "{0}|{1}", strings), "a|b"),
+            (b => b.AppendFormat(german, "{0}", new object?[] { 1.5 }), "1,5"),
+            (b => b.AppendFormat(german, "{0}|{1}", strings), "a|b"),
+            (b => b.AppendFormat(german, "{0}|", (object?)null), "|"),
             // An array followed by another argument is a single argument
             (b => b.AppendFormat("{0}|{1}", two, "x"), "System.Object[]|x"),
             // A provider as first argument, also as a null literal, is never the format
@@ -36,6 +39,7 @@ public partial class CSharpCodeBuilderTests
             (b => b.AppendFormat(german, "{0}|{1}", 1.5, "b"), "1,5|b"),
             (b => b.AppendFormat(german, "{0}|{1}|{2}", 1.5, "b", "c"), "1,5|b|c"),
             (b => b.AppendFormat(null, "{0}", "a"), "a"),
+            (b => b.AppendFormat(null, "{0}", (object?)null), ""),
             (b => b.AppendFormat(null, "{0}|{1}", "a", "b"), "a|b"),
             (b => b.AppendFormat(null, "{0}|{1}|{2}", "a", "b", "c"), "a|b|c"),
             // A string after the format is an argument
@@ -45,6 +49,9 @@ public partial class CSharpCodeBuilderTests
             (b => b.AppendLineFormat("{0}|{1}", null, 1.5), "|1.5\n"),
             (b => b.AppendLineFormat("{0}|{1}|{2}", "a", null, 1.5), "a||1.5\n"),
             (b => b.AppendLineFormat("{0}|{1}", two), "1.5|b\n"),
+            (b => b.AppendLineFormat(german, "{0}", 1.5), "1,5\n"),
+            (b => b.AppendLineFormat(null, "{0}", "a"), "a\n"),
+            (b => b.AppendLineFormat(german, "{0}|{1}", two), "1,5|b\n"),
             (b => b.AppendLineFormat(german, "{0}|{1}", 1.5, "b"), "1,5|b\n"),
             (b => b.AppendLineFormat(german, "{0}|{1}|{2}", 1.5, "b", "c"), "1,5|b|c\n"),
             (b => b.AppendLineFormat(null, "{0}|{1}", "a", "b"), "a|b\n"),
@@ -61,17 +68,19 @@ public partial class CSharpCodeBuilderTests
     }
 
     [Test]
-    public async Task AppendFormat_TwoAndThreeArguments_Should_NotAllocateParamsArray()
+    public async Task AppendFormat_OneToThreeArguments_Should_NotAllocateParamsArray()
     {
         var provider = CultureInfo.InvariantCulture;
         Action<CSharpCodeBuilder>[] calls =
         [
             b => b.AppendFormat("{0}{1}", "x", "y"),
             b => b.AppendFormat("{0}{1}{2}", "x", "y", "z"),
+            b => b.AppendFormat(provider, "{0}", "x"),
             b => b.AppendFormat(provider, "{0}{1}", "x", "y"),
             b => b.AppendFormat(provider, "{0}{1}{2}", "x", "y", "z"),
             b => b.AppendLineFormat("{0}{1}", "x", "y"),
             b => b.AppendLineFormat("{0}{1}{2}", "x", "y", "z"),
+            b => b.AppendLineFormat(provider, "{0}", "x"),
             b => b.AppendLineFormat(provider, "{0}{1}", "x", "y"),
             b => b.AppendLineFormat(provider, "{0}{1}{2}", "x", "y", "z"),
         ];

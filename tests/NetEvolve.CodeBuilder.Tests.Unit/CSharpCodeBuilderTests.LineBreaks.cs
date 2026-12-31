@@ -3,6 +3,9 @@ namespace NetEvolve.CodeBuilder.Tests.Unit;
 using System;
 using System.Threading.Tasks;
 
+// Calls without a provider are a subject of these tests.
+#pragma warning disable CA1305, MA0011
+
 public partial class CSharpCodeBuilderTests
 {
     private static string Normalize(CSharpCodeBuilder builder) =>
