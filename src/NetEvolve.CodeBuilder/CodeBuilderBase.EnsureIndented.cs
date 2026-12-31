@@ -12,20 +12,28 @@ public partial class CodeBuilderBase
     /// based on the current indentation level. It only applies indentation if the current position is
     /// at the start of a new line (when <see cref="_isNewline"/> is <see langword="true"/>).
     /// </remarks>
-    private protected void EnsureIndented(bool deactivate = false)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private protected void EnsureIndented()
     {
-        if (!_isNewline || deactivate)
+        if (_isNewline)
         {
-            return;
+            AppendIndentation();
         }
+    }
 
-        if (UseTabs)
+    // Separate method, so that only the check above is inlined into the callers.
+    private void AppendIndentation()
+    {
+        if (_indentLevel != 0)
         {
-            AppendRepeated('\t', _indentLevel);
-        }
-        else
-        {
-            AppendRepeated(' ', _indentLevel * 4);
+            if (UseTabs)
+            {
+                AppendRepeated('\t', _indentLevel);
+            }
+            else
+            {
+                AppendRepeated(' ', _indentLevel * 4);
+            }
         }
 
         _isNewline = false;
@@ -34,7 +42,17 @@ public partial class CodeBuilderBase
     /// <summary>
     /// Records whether the builder ends with a line break, so that the next append is indented.
     /// </summary>
+    /// <remarks>
+    /// For text in a span or a <see cref="System.Text.StringBuilder"/>. On .NET Framework, reading the last character of a span
+    /// again is slower than reading it from the buffer.
+    /// </remarks>
     private protected void TrackLineBreak() => _isNewline = _length == 0 || _buffer[_length - 1] is '\r' or '\n';
+
+    /// <summary>
+    /// Records whether the appended text ends with a line break, so that the next append is indented.
+    /// </summary>
+    /// <param name="lastChar">The last character of the appended text.</param>
+    private protected void TrackLineBreak(char lastChar) => _isNewline = lastChar is '\r' or '\n';
 
     /// <summary>
     /// Increments the indentation level by one.
