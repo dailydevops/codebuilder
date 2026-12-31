@@ -298,6 +298,22 @@ public partial class CodeBuilderBase
     [MethodImpl(MethodImplOptions.NoInlining)]
     private void Grow(int count) => ReplaceBuffer(RentCopy(GetCapacityFor(count)));
 
+    /// <summary>
+    /// Grows for text that is written behind the content, and keeps the part of it that is already in the buffer.
+    /// </summary>
+    /// <param name="position">The end of the text so far; it may lie beyond the buffer if indentation is due.</param>
+    /// <param name="count">The number of characters to make room for.</param>
+    /// <returns>The new buffer.</returns>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private char[] GrowBehindContent(int position, int count)
+    {
+        // A sum beyond the limit becomes negative, which is rejected.
+        var buffer = ArrayPool<char>.Shared.Rent(GetCapacityFor(unchecked(position - _length + count)));
+        Array.Copy(_buffer, buffer, Math.Min(position, _buffer.Length));
+        ReplaceBuffer(buffer);
+        return buffer;
+    }
+
     // The previous buffer is returned after the copy, so the source may be a part of it.
     [MethodImpl(MethodImplOptions.NoInlining)]
     private unsafe void GrowAndAppend(char* source, int count)

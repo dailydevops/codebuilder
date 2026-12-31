@@ -20,7 +20,7 @@ public partial class CodeBuilderBase
     /// <param name="count">The number of arguments.</param>
     /// <returns>
     /// <see langword="false"/>, with the builder unchanged, if the general formatting has to handle the call. This
-    /// includes every invalid format and a result that does not fit into the buffer.
+    /// includes every invalid format. The buffer may have grown.
     /// </returns>
     private protected bool TryAppendFormat(
         IFormatProvider? provider,
@@ -43,7 +43,7 @@ public partial class CodeBuilderBase
         }
 
         // The text goes behind the end of the content, after the space for indentation that is due. It becomes part of
-        // the content at the end, so there is nothing to undo when this method gives up.
+        // the content at the end, so there is nothing to undo when this method gives up. Growing replaces the buffer.
         var buffer = _buffer;
         var start = _isNewline ? _length + (_indentLevel * (UseTabs ? 1 : 4)) : _length;
         var position = start;
@@ -56,7 +56,7 @@ public partial class CodeBuilderBase
                 literalLength = literalLength < 0 ? format.Length - i : literalLength;
                 if (literalLength > buffer.Length - position)
                 {
-                    return false;
+                    buffer = GrowBehindContent(position, literalLength);
                 }
 
                 format.CopyTo(i, buffer, position, literalLength);
@@ -79,7 +79,7 @@ public partial class CodeBuilderBase
                 // An escaped brace
                 if (position >= buffer.Length)
                 {
-                    return false;
+                    buffer = GrowBehindContent(position, 1);
                 }
 
                 buffer[position++] = brace;
@@ -103,7 +103,7 @@ public partial class CodeBuilderBase
             {
                 if (text.Length > buffer.Length - position)
                 {
-                    return false;
+                    buffer = GrowBehindContent(position, text.Length);
                 }
 
                 text.CopyTo(0, buffer, position, text.Length);
@@ -112,12 +112,13 @@ public partial class CodeBuilderBase
             else if (format[i] != '}' || arg is not null)
             {
                 var end = i;
-                position = WriteItem(provider, format, ref end, arg, buffer, position);
+                position = WriteItem(provider, format, ref end, arg, position);
                 if (position < 0)
                 {
                     return false;
                 }
 
+                buffer = _buffer;
                 i = end;
             }
         }
@@ -157,17 +158,9 @@ public partial class CodeBuilderBase
     /// <param name="format">The composite format string.</param>
     /// <param name="index">The position after the argument index; on success, the position of the closing brace.</param>
     /// <param name="arg">The argument.</param>
-    /// <param name="buffer">The target.</param>
-    /// <param name="position">The position of the item in <paramref name="buffer"/>.</param>
+    /// <param name="position">The position of the item in the buffer, which grows if the item does not fit.</param>
     /// <returns>The position after the item, or <c>-1</c>, if the general formatting has to handle the call.</returns>
-    private static int WriteItem(
-        IFormatProvider? provider,
-        string format,
-        ref int index,
-        object? arg,
-        char[] buffer,
-        int position
-    )
+    private int WriteItem(IFormatProvider? provider, string format, ref int index, object? arg, int position)
     {
         if (!TryReadAlignment(format, ref index, out var alignment))
         {
@@ -189,9 +182,10 @@ public partial class CodeBuilderBase
 
         var length = isInteger ? GetIntegerLength(integer) : text.Length;
         var padding = Math.Max(Math.Abs(alignment) - length, 0);
+        var buffer = _buffer;
         if (length + padding > buffer.Length - position)
         {
-            return -1;
+            buffer = GrowBehindContent(position, length + padding);
         }
 
         var start = alignment > 0 ? position + padding : position;
