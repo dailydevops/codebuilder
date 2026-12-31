@@ -5,8 +5,10 @@ using System.Runtime.CompilerServices;
 
 public partial class CSharpCodeBuilder
 {
+#if !NETSTANDARD2_0
     // C# ends a single-line comment at each of these characters.
     private static readonly char[] _lineTerminators = ['\r', '\n', '\u0085', '\u2028', '\u2029'];
+#endif
 
     /// <summary>
     /// Appends a single-line XML documentation comment.
@@ -449,8 +451,9 @@ public partial class CSharpCodeBuilder
     // Appends text without the brace and line break handling of Append(string), and prefixes every further line with "/// ".
     private CSharpCodeBuilder AppendDocText(string? text)
     {
-        var end = text!.IndexOfAny(_lineTerminators);
-        return end < 0 ? Append(text, 0, text.Length) : AppendDocTextLines(text, end);
+        var value = text!;
+        var end = IndexOfLineTerminator(value, 0);
+        return end < 0 ? Append(value, 0, value.Length) : AppendDocTextLines(value, end);
     }
 
     // Kept apart from AppendDocText, so that text without line terminators, the normal case, takes a short path.
@@ -475,8 +478,57 @@ public partial class CSharpCodeBuilder
             {
                 start++;
             }
-        } while ((end = value.IndexOfAny(_lineTerminators, start)) >= 0);
+        } while ((end = IndexOfLineTerminator(value, start)) >= 0);
 
         return Append(value, start, value.Length - start);
     }
+
+#if NETSTANDARD2_0
+    // .NET Framework gets this build, and there IndexOfAny is slow with five characters. Newer runtimes are faster
+    // with IndexOfAny, also those that get the netstandard2.1 build.
+#pragma warning disable S6640 // Unsafe code is intentional: the bounds checks cost about as much as the search itself
+    private static unsafe int IndexOfLineTerminator(string value, int start)
+    {
+        var length = value.Length;
+
+        fixed (char* text = value)
+        {
+            var i = start;
+            while (i < length)
+            {
+                // Four characters at once, as long as none of them can be a line terminator.
+                while (
+                    i <= length - 4
+                    && !(
+                        MayBeLineTerminator(text[i])
+                        | MayBeLineTerminator(text[i + 1])
+                        | MayBeLineTerminator(text[i + 2])
+                        | MayBeLineTerminator(text[i + 3])
+                    )
+                )
+                {
+                    i += 4;
+                }
+
+                for (var end = Math.Min(i + 4, length); i < end; i++)
+                {
+                    // The characters at which C# ends a single-line comment.
+                    if (text[i] is '\r' or '\n' or '\u0085' or '\u2028' or '\u2029')
+                    {
+                        return i;
+                    }
+                }
+            }
+        }
+
+        return -1;
+    }
+#pragma warning restore S6640
+
+    // One comparison rules out printable ASCII and most other characters between '\r' and '\u0085'.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool MayBeLineTerminator(char value) => (uint)(value - '\u000E') >= '\u0085' - '\u000E';
+#else
+    private static int IndexOfLineTerminator(string value, int start) => value.IndexOfAny(_lineTerminators, start);
+#endif
 }

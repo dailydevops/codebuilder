@@ -1156,6 +1156,33 @@ public partial class CSharpCodeBuilderTests
     }
 
     [Test]
+    [Arguments("\r", true)]
+    [Arguments("\n", true)]
+    [Arguments("\r\n", true)]
+    [Arguments("\u0085", false)]
+    [Arguments("\u2028", false)]
+    [Arguments("\u2029", false)]
+    public async Task AppendXmlDoc_LineTerminatorAtAnyPosition_Should_StayInsideComment(
+        string terminator,
+        bool startsNewLine
+    )
+    {
+        // The search may read several characters at once: every position, also behind tabs and non-ASCII characters.
+        const string text = "ab\tdefgh\u00fcjklmnopq";
+        var replacement = startsNewLine ? Environment.NewLine + "/// " : " ";
+
+        for (var i = 0; i <= text.Length; i++)
+        {
+            var builder = new CSharpCodeBuilder();
+
+            var result = builder.AppendXmlDoc(text.Insert(i, terminator)).ToString();
+
+            var expected = "/// " + text.Insert(i, replacement) + Environment.NewLine;
+            _ = await Assert.That(result).IsEqualTo(expected);
+        }
+    }
+
+    [Test]
     [Arguments("a\nb")]
     [Arguments("}")]
     [Arguments("{")]
