@@ -43,7 +43,7 @@ public partial class CSharpCodeBuilder
     {
         if (!string.IsNullOrEmpty(value))
         {
-            _ = _builder.Append(value);
+            AppendChars(value!); // netstandard2.0 has no nullable annotation on IsNullOrEmpty
             TrackLineBreak();
         }
     }

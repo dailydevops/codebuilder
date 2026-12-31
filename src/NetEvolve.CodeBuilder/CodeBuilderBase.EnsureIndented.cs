@@ -21,11 +21,11 @@ public partial class CodeBuilderBase
 
         if (UseTabs)
         {
-            _ = _builder.Append('\t', _indentLevel);
+            AppendRepeated('\t', _indentLevel);
         }
         else
         {
-            _ = _builder.Append(' ', _indentLevel * 4);
+            AppendRepeated(' ', _indentLevel * 4);
         }
 
         _isNewline = false;
@@ -34,8 +34,7 @@ public partial class CodeBuilderBase
     /// <summary>
     /// Records whether the builder ends with a line break, so that the next append is indented.
     /// </summary>
-    private protected void TrackLineBreak() =>
-        _isNewline = _builder.Length == 0 || _builder[_builder.Length - 1] is '\r' or '\n';
+    private protected void TrackLineBreak() => _isNewline = _length == 0 || _buffer[_length - 1] is '\r' or '\n';
 
     /// <summary>
     /// Increments the indentation level by one.

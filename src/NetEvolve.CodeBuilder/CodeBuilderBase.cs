@@ -1,7 +1,6 @@
 namespace NetEvolve.CodeBuilder;
 
 using System;
-using System.Text;
 
 /// <summary>
 /// Provides the base functionality for building code strings with proper indentation and formatting.
@@ -12,7 +11,6 @@ using System.Text;
 /// </remarks>
 public abstract partial class CodeBuilderBase
 {
-    private protected readonly StringBuilder _builder;
     private protected int _indentLevel;
     private protected bool _isNewline = true;
     private string _newLine = Environment.NewLine;
@@ -20,25 +18,26 @@ public abstract partial class CodeBuilderBase
     /// <summary>
     /// Initializes a new instance of the <see cref="CodeBuilderBase"/> class.
     /// </summary>
-    private protected CodeBuilderBase() => _builder = new StringBuilder();
+    private protected CodeBuilderBase()
+        : this(0) { }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CodeBuilderBase"/> class with the specified initial capacity.
     /// </summary>
-    /// <param name="initialCapacity">The initial capacity of the internal <see cref="StringBuilder"/>.</param>
-    private protected CodeBuilderBase(int initialCapacity) => _builder = new StringBuilder(initialCapacity);
+    /// <param name="initialCapacity">The minimum initial capacity of the internal buffer.</param>
+    private protected CodeBuilderBase(int initialCapacity) => _buffer = RentInitial(initialCapacity);
 
     /// <summary>
-    /// Gets the current capacity of the internal <see cref="StringBuilder"/>.
+    /// Gets the current capacity of the internal buffer.
     /// </summary>
-    /// <value>The capacity of the internal string builder.</value>
-    public int Capacity => _builder.Capacity;
+    /// <value>The number of characters that fit into the builder before it has to grow.</value>
+    public int Capacity => _buffer.Length;
 
     /// <summary>
-    /// Gets the current length of the internal <see cref="StringBuilder"/>.
+    /// Gets the current length of the content.
     /// </summary>
     /// <value>The length of the content that has been built so far.</value>
-    public int Length => _builder.Length;
+    public int Length => _length;
 
     /// <summary>
     /// Gets or sets a value indicating whether to use tabs instead of spaces for indentation.

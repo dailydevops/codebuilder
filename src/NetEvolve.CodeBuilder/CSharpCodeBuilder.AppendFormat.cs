@@ -3,9 +3,12 @@
 using System;
 using System.Globalization;
 using System.Runtime.CompilerServices;
+using System.Text;
 
 public partial class CSharpCodeBuilder
 {
+    private StringBuilder? _formatBuffer;
+
     /// <summary>
     /// Appends a formatted string to the current builder using invariant culture.
     /// </summary>
@@ -16,21 +19,9 @@ public partial class CSharpCodeBuilder
     /// <exception cref="FormatException">Thrown when <paramref name="format"/> is invalid or the index of a format item is greater than zero.</exception>
     public CSharpCodeBuilder AppendFormat(string format, object? arg0)
     {
-        var length = _builder.Length;
-        var isNewline = _isNewline;
-        EnsureIndented();
-        var start = _builder.Length;
-        try
-        {
-            _ = _builder.AppendFormat(CultureInfo.InvariantCulture, format, arg0);
-        }
-        catch
-        {
-            Rollback(length, isNewline);
-            throw;
-        }
-
-        return CompleteFormat(length, start, isNewline);
+        var buffer = TakeFormatBuffer();
+        _ = buffer.AppendFormat(CultureInfo.InvariantCulture, format, arg0);
+        return CompleteFormat(buffer);
     }
 
     /// <summary>
@@ -84,21 +75,9 @@ public partial class CSharpCodeBuilder
     /// <exception cref="FormatException">Thrown when <paramref name="format"/> is invalid or the index of a format item is greater than one.</exception>
     public CSharpCodeBuilder AppendFormat(IFormatProvider? provider, string format, object? arg0, object? arg1)
     {
-        var length = _builder.Length;
-        var isNewline = _isNewline;
-        EnsureIndented();
-        var start = _builder.Length;
-        try
-        {
-            _ = _builder.AppendFormat(provider, format, arg0, arg1);
-        }
-        catch
-        {
-            Rollback(length, isNewline);
-            throw;
-        }
-
-        return CompleteFormat(length, start, isNewline);
+        var buffer = TakeFormatBuffer();
+        _ = buffer.AppendFormat(provider, format, arg0, arg1);
+        return CompleteFormat(buffer);
     }
 
     /// <summary>
@@ -120,21 +99,9 @@ public partial class CSharpCodeBuilder
         object? arg2
     )
     {
-        var length = _builder.Length;
-        var isNewline = _isNewline;
-        EnsureIndented();
-        var start = _builder.Length;
-        try
-        {
-            _ = _builder.AppendFormat(provider, format, arg0, arg1, arg2);
-        }
-        catch
-        {
-            Rollback(length, isNewline);
-            throw;
-        }
-
-        return CompleteFormat(length, start, isNewline);
+        var buffer = TakeFormatBuffer();
+        _ = buffer.AppendFormat(provider, format, arg0, arg1, arg2);
+        return CompleteFormat(buffer);
     }
 
     /// <summary>
@@ -148,21 +115,9 @@ public partial class CSharpCodeBuilder
     /// <exception cref="FormatException">Thrown when <paramref name="format"/> is invalid or the index of a format item is greater than the number of elements in <paramref name="args"/> minus 1.</exception>
     public CSharpCodeBuilder AppendFormat(IFormatProvider? provider, string format, params object?[] args)
     {
-        var length = _builder.Length;
-        var isNewline = _isNewline;
-        EnsureIndented();
-        var start = _builder.Length;
-        try
-        {
-            _ = _builder.AppendFormat(provider, format, args);
-        }
-        catch
-        {
-            Rollback(length, isNewline);
-            throw;
-        }
-
-        return CompleteFormat(length, start, isNewline);
+        var buffer = TakeFormatBuffer();
+        _ = buffer.AppendFormat(provider, format, args);
+        return CompleteFormat(buffer);
     }
 
     /// <summary>
@@ -287,27 +242,26 @@ public partial class CSharpCodeBuilder
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendLineFormat(FormattableString? formattable) => AppendFormat(formattable).AppendLine();
 
-    // Inlined, so that sharing it costs the overloads nothing.
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private CSharpCodeBuilder CompleteFormat(int length, int start, bool isNewline)
+    // Formatting takes place in a separate buffer, so that a call that fails or produces no text leaves the builder
+    // unchanged. The field is empty while the buffer is in use: an argument may append to this builder when formatted.
+    // It stays empty after an exception, and the next call creates a new buffer.
+    private StringBuilder TakeFormatBuffer()
     {
-        if (_builder.Length == start)
+        var buffer = _formatBuffer ?? new StringBuilder(256);
+        _formatBuffer = null;
+        return buffer.Clear();
+    }
+
+    private CSharpCodeBuilder CompleteFormat(StringBuilder buffer)
+    {
+        if (buffer.Length != 0)
         {
-            Rollback(length, isNewline); // Nothing appended, so drop the indentation again
-        }
-        else
-        {
+            EnsureIndented();
+            AppendChars(buffer);
             TrackLineBreak();
         }
 
+        _formatBuffer = buffer;
         return this;
-    }
-
-    // Discards the indentation and partial output of a call that failed (StringBuilder.AppendFormat writes while parsing)
-    // or appended nothing.
-    private void Rollback(int length, bool isNewline)
-    {
-        _builder.Length = length;
-        _isNewline = isNewline;
     }
 }

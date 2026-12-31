@@ -7,17 +7,36 @@ public partial class CSharpCodeBuilder
     /// </summary>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
     /// <remarks>
-    /// This method removes all characters from the internal <see cref="System.Text.StringBuilder"/>,
+    /// This method removes all characters from the builder and keeps its capacity,
     /// resets the indentation level to zero, and resets the internal newline-tracking state,
     /// effectively providing a clean slate for building new content.
     /// </remarks>
     public CSharpCodeBuilder Clear()
     {
-        _ = _builder.Clear();
+        _length = 0;
         _indentLevel = 0;
         _isNewline = true;
 
         return this;
+    }
+
+    /// <summary>
+    /// Returns the string that has been built, clears the builder and returns its memory to the shared pool.
+    /// </summary>
+    /// <returns>The string that has been built.</returns>
+    /// <remarks>
+    /// <para>Use this method instead of <see cref="CodeBuilderBase.ToString"/> when the text is complete, so that the next
+    /// builder can reuse the memory. The builder is reset like with <see cref="Clear"/>, except that
+    /// <see cref="CodeBuilderBase.Capacity"/> is zero afterwards. It can still be used and gets new memory when needed.</para>
+    /// <para>The memory is not overwritten when it is returned. Without this call, it is left to the garbage collector.</para>
+    /// </remarks>
+    public string ToStringAndClear()
+    {
+        var result = ToString();
+        _ = Clear();
+        ReleaseBuffer();
+
+        return result;
     }
 
     /// <summary>
@@ -33,7 +52,7 @@ public partial class CSharpCodeBuilder
     /// </remarks>
     public CSharpCodeBuilder Indent()
     {
-        _ = _builder.Append(UseTabs ? '\t' : ' ', UseTabs ? 1 : 4);
+        AppendRepeated(UseTabs ? '\t' : ' ', UseTabs ? 1 : 4);
 
         return this;
     }
