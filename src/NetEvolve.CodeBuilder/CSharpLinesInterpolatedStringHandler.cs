@@ -45,7 +45,8 @@ public ref struct CSharpLinesInterpolatedStringHandler
     private void Format<T>(T value, int alignment, string? format)
     {
         // Strings need no formatting; appending them directly avoids a second copy.
-        if (alignment == 0 && value is string text)
+        // The type check is constant per type; without it, .NET Framework would box every value type for the string check.
+        if (alignment == 0 && default(T) is null && value is string text)
         {
             AppendLiteral(text);
             return;
@@ -74,6 +75,26 @@ public ref struct CSharpLinesInterpolatedStringHandler
     }
 #endif
 
+    private void AppendPadding(int count)
+    {
+        if (count > 0)
+        {
+            BeginText();
+            _owner.HandlerRawAppend(' ', count);
+        }
+    }
+
+    // For text without line breaks: a pending '\r' is then text inside the line, so nothing after it is indented.
+    private void BeginText()
+    {
+        _owner.HandlerEnsureIndented();
+        if (_pendingCarriageReturn)
+        {
+            _pendingCarriageReturn = false;
+            _owner.HandlerRawAppend('\r', 1);
+        }
+    }
+
     /// <summary>Appends a literal string part of the interpolated string.</summary>
     /// <param name="value">The literal string to append.</param>
     public void AppendLiteral(string? value)
@@ -81,6 +102,36 @@ public ref struct CSharpLinesInterpolatedStringHandler
         if (!string.IsNullOrEmpty(value))
         {
             _pendingCarriageReturn = _owner.HandlerAppendLines(value!, _pendingCarriageReturn);
+        }
+    }
+
+    /// <summary>Appends an integer from the interpolated string.</summary>
+    /// <param name="value">The integer to append.</param>
+    public void AppendFormatted(int value) => AppendFormatted((long)value);
+
+    /// <summary>Appends a 64-bit integer from the interpolated string.</summary>
+    /// <param name="value">The integer to append.</param>
+    public void AppendFormatted(long value)
+    {
+        BeginText();
+        _owner.HandlerRawAppend(value);
+    }
+
+    /// <summary>Appends a string with alignment from the interpolated string.</summary>
+    /// <param name="value">The string to append.</param>
+    /// <param name="alignment">Minimum width of the whole string; negative values left-align.</param>
+    public void AppendFormatted(string? value, int alignment)
+    {
+        var padding = Math.Abs(alignment) - (value?.Length ?? 0);
+        if (alignment > 0)
+        {
+            AppendPadding(padding);
+        }
+
+        AppendLiteral(value);
+        if (alignment < 0)
+        {
+            AppendPadding(padding);
         }
     }
 
