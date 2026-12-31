@@ -217,8 +217,9 @@ public partial class CodeBuilderBase
     {
         if (text.Length > _buffer.Length - _length)
         {
-            // A quarter for the indentation: an estimate, because counting the lines costs more than a rare second growth.
-            GrowForHint(text.Length + (text.Length / 4L));
+            // An estimate, because counting the lines costs more than a rare second growth. A quarter per level is the
+            // indentation of lines with 16 characters on average; at least a quarter, for longer line terminators.
+            GrowForHint(text.Length + (text.Length / 4L * Math.Max(_indentLevel, 1)));
         }
     }
 
