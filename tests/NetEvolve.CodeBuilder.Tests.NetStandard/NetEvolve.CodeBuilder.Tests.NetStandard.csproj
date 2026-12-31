@@ -6,6 +6,9 @@
     <TargetFrameworks Condition=" $([MSBuild]::IsOSPlatform('Windows')) ">net48;$(TargetFrameworks)</TargetFrameworks>
     <OutputType>Exe</OutputType>
     <NoWarn>$(NoWarn);CA2000</NoWarn>
+    <!-- The test packages need a newer System.Memory on net48 than the library requires (#696). Without pinning, only
+         this project resolves it, and no package version changes. -->
+    <CentralPackageTransitivePinningEnabled>false</CentralPackageTransitivePinningEnabled>
     <!-- For the few assertions that differ for this build. -->
     <DefineConstants>$(DefineConstants);TESTS_NETSTANDARD_BUILD</DefineConstants>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -17,8 +20,9 @@
     <Compile Include="..\NetEvolve.CodeBuilder.Tests.Unit\*.cs" Exclude="..\NetEvolve.CodeBuilder.Tests.Unit\*.AppendFormatComposite.cs" />
   </ItemGroup>
   <ItemGroup Condition=" '$(TargetFramework)' == 'net48' ">
-    <!-- The README examples are the same on every runtime, and reading the file needs modern APIs. -->
-    <Compile Remove="..\NetEvolve.CodeBuilder.Tests.Unit\*.Readme.cs" />
+    <!-- Both need modern APIs: the README examples are the same on every runtime, and the concurrency test starts
+         itself with "dotnet". -->
+    <Compile Remove="..\NetEvolve.CodeBuilder.Tests.Unit\*.Readme.cs;..\NetEvolve.CodeBuilder.Tests.Unit\*.Concurrency.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
