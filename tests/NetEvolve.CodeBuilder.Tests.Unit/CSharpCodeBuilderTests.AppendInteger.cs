@@ -84,15 +84,8 @@ public partial class CSharpCodeBuilderTests
     public async Task Append_Integer_Should_NotAllocate()
     {
         var builder = new CSharpCodeBuilder(1 << 16);
-        _ = builder.Append(int.MinValue).Append(long.MinValue);
-        var before = GC.GetAllocatedBytesForCurrentThread();
 
-        for (var i = 0; i < 100; i++)
-        {
-            _ = builder.Append(int.MinValue).Append(long.MinValue);
-        }
-
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        var allocated = MeasureAllocatedBytes(() => builder.Append(int.MinValue).Append(long.MinValue));
         _ = await Assert.That(allocated).IsEqualTo(0L);
     }
 }
