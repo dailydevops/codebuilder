@@ -227,7 +227,7 @@ public partial class CSharpCodeBuilderTests
         return failure + Indented(content, "y");
 
         static string Indented(string content, string text) =>
-            text.Length != 0 && (content.Length == 0 || content[^1] is '\r' or '\n')
+            text.Length != 0 && (content.Length == 0 || content[content.Length - 1] is '\r' or '\n')
                 ? content + "    " + text
                 : content + text;
     }

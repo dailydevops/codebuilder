@@ -3,6 +3,10 @@
     <TargetFrameworks>$(_ProjectTargetFrameworks)</TargetFrameworks>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- NetEvolve.Defaults covers the other test projects. -->
+    <InternalsVisibleTo Include="NetEvolve.CodeBuilder.Tests.NetStandard" />
+  </ItemGroup>
   <ItemGroup Condition=" '$([MSBuild]::GetTargetFrameworkIdentifier($(TargetFramework)))' == '.NETStandard' ">
     <PackageReference Include="System.Memory" />
   </ItemGroup>
