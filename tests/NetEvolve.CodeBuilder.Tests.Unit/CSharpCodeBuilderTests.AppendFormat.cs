@@ -738,4 +738,21 @@ public partial class CSharpCodeBuilderTests
 
         _ = await Assert.That(builder.ToString()).IsEqualTo("{a}{x}int a;int b c;int d;" + Environment.NewLine);
     }
+
+    [Test]
+    [Culture("de-DE")]
+    public async Task AppendFormat_InterpolatedString_With_Provider_Alternatives_Should_Work_As_Documented()
+    {
+        var builder = new CSharpCodeBuilder(10);
+        var value = 1.5;
+        var braces = "{0}";
+        FormattableString text = $" {value} {braces}";
+
+        _ = builder
+            .AppendFormat($"{value} {braces}")
+            .Append(text.ToString(CultureInfo.GetCultureInfo("fr-FR")))
+            .Append(text.ToString(CultureInfo.InvariantCulture));
+
+        _ = await Assert.That(builder.ToString()).IsEqualTo("1.5 {0} 1,5 {0} 1.5 {0}");
+    }
 }
