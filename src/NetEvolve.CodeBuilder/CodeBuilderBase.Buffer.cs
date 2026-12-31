@@ -1,4 +1,4 @@
-namespace NetEvolve.CodeBuilder;
+﻿namespace NetEvolve.CodeBuilder;
 
 using System;
 using System.Buffers;

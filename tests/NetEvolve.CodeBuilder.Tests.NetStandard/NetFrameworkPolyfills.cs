@@ -1,4 +1,4 @@
-#if NETFRAMEWORK
+﻿#if NETFRAMEWORK
 #pragma warning disable NE0002 // The namespace of the tests, so that they find these members.
 namespace NetEvolve.CodeBuilder.Tests.Unit;
 

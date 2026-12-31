@@ -1,4 +1,4 @@
-namespace NetEvolve.CodeBuilder;
+﻿namespace NetEvolve.CodeBuilder;
 
 /// <summary>
 /// Provides functionality for building C# code strings with proper indentation.

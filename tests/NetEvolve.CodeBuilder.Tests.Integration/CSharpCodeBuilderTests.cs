@@ -1,4 +1,4 @@
-namespace NetEvolve.CodeBuilder.Tests.Integration;
+﻿namespace NetEvolve.CodeBuilder.Tests.Integration;
 
 using NetEvolve.Extensions.TUnit;
 
