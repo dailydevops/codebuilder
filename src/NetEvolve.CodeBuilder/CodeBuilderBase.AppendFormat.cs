@@ -2,12 +2,14 @@ namespace NetEvolve.CodeBuilder;
 
 using System;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 
 public partial class CodeBuilderBase
 {
     /// <summary>
-    /// Appends a composite format directly to the buffer, if it only has items like <c>{0}</c> and all arguments are
-    /// strings or <see langword="null"/>. Formatting other values could run foreign code that uses this builder.
+    /// Appends a composite format directly to the buffer, if it only has items like <c>{0}</c> or <c>{0,-10}</c> and
+    /// all arguments are strings, integers or <see langword="null"/>. Formatting other values could run foreign code
+    /// that uses this builder.
     /// </summary>
     /// <param name="provider">The format provider of the call.</param>
     /// <param name="format">The composite format string.</param>
@@ -34,7 +36,7 @@ public partial class CodeBuilderBase
         if (
             format is null
             || (provider is not null && provider.GetType() != typeof(CultureInfo))
-            || !(args is null ? IsText(arg0) && IsText(arg1) && IsText(arg2) : Array.TrueForAll(args, IsText))
+            || !(args is null ? IsDirect(arg0) && IsDirect(arg1) && IsDirect(arg2) : Array.TrueForAll(args, IsDirect))
         )
         {
             return false;
@@ -85,7 +87,7 @@ public partial class CodeBuilderBase
             }
 
             var index = format[i] - '0';
-            if (brace == '}' || (uint)index > 9 || index >= count || ++i == format.Length || format[i] != '}')
+            if (brace == '}' || (uint)index > 9 || index >= count || ++i == format.Length)
             {
                 return false;
             }
@@ -97,7 +99,7 @@ public partial class CodeBuilderBase
                 1 => arg1,
                 _ => arg2,
             };
-            if ((string?)arg is { } text)
+            if (format[i] == '}' && arg is string text)
             {
                 if (text.Length > buffer.Length - position)
                 {
@@ -106,6 +108,17 @@ public partial class CodeBuilderBase
 
                 text.CopyTo(0, buffer, position, text.Length);
                 position += text.Length;
+            }
+            else if (format[i] != '}' || arg is not null)
+            {
+                var end = i;
+                position = WriteItem(provider, format, ref end, arg, buffer, position);
+                if (position < 0)
+                {
+                    return false;
+                }
+
+                i = end;
             }
         }
 
@@ -119,5 +132,145 @@ public partial class CodeBuilderBase
         return true;
     }
 
-    private static bool IsText(object? value) => value is null or string;
+    private static bool IsDirect(object? value) => value is null or string || IsInteger(value);
+
+    private static bool IsInteger(object value) => value is int or long;
+
+    /// <summary>
+    /// Writes an integer or an aligned value. Separate method, so that items like <c>{0}</c> with strings stay fast.
+    /// </summary>
+    /// <param name="provider">The format provider of the call.</param>
+    /// <param name="format">The composite format string.</param>
+    /// <param name="index">The position after the argument index; on success, the position of the closing brace.</param>
+    /// <param name="arg">The argument.</param>
+    /// <param name="buffer">The target.</param>
+    /// <param name="position">The position of the item in <paramref name="buffer"/>.</param>
+    /// <returns>The position after the item, or <c>-1</c>, if the general formatting has to handle the call.</returns>
+    private static int WriteItem(
+        IFormatProvider? provider,
+        string format,
+        ref int index,
+        object? arg,
+        char[] buffer,
+        int position
+    )
+    {
+        if (!TryReadAlignment(format, ref index, out var alignment))
+        {
+            return -1;
+        }
+
+        var text = arg as string ?? "";
+        var isInteger = arg is not (null or string);
+        var integer =
+            !isInteger ? 0
+            : arg is int number ? number
+            : (long)arg!;
+
+        // Other cultures may have another negative sign.
+        if (integer < 0 && !ReferenceEquals(provider, CultureInfo.InvariantCulture))
+        {
+            return -1;
+        }
+
+        var length = isInteger ? GetIntegerLength(integer) : text.Length;
+        var padding = Math.Max(Math.Abs(alignment) - length, 0);
+        if (length + padding > buffer.Length - position)
+        {
+            return -1;
+        }
+
+        var start = alignment > 0 ? position + padding : position;
+        var paddingStart = alignment > 0 ? position : position + length;
+        for (var i = 0; i < padding; i++)
+        {
+            buffer[paddingStart + i] = ' ';
+        }
+
+        if (isInteger)
+        {
+            _ = WriteInteger(buffer.AsSpan(0, start + length), integer);
+        }
+        else
+        {
+            text.CopyTo(0, buffer, start, length);
+        }
+
+        return position + length + padding;
+    }
+
+    // Reads an optional alignment like ",-10" with the rules of string.Format. Spaces are only expected after the comma;
+    // the general formatting handles them elsewhere.
+    private static bool TryReadAlignment(string format, ref int index, out int alignment)
+    {
+        alignment = 0;
+        var i = index;
+        if (format[i] == ',')
+        {
+            do
+            {
+                i++;
+            } while (i < format.Length && format[i] == ' ');
+
+            var isLeft = i < format.Length && format[i] == '-';
+            var start = isLeft ? ++i : i;
+            var width = 0;
+            for (; i < format.Length && width < 1_000_000 && format[i] is >= '0' and <= '9'; i++)
+            {
+                width = (width * 10) + (format[i] - '0');
+            }
+
+            if (i == start || i == format.Length)
+            {
+                return false;
+            }
+
+            alignment = isLeft ? -width : width;
+        }
+
+        index = i;
+        return format[i] == '}';
+    }
+
+    private static int GetIntegerLength(long value)
+    {
+        var length = value < 0 ? 2 : 1;
+        var magnitude = GetMagnitude(value);
+        for (var limit = 10UL; magnitude >= limit; limit *= 10) // At most 10^19, which fits
+        {
+            length++;
+        }
+
+        return length;
+    }
+
+    /// <summary>
+    /// Writes the decimal digits, with <c>'-'</c> as the negative sign, to the end of <paramref name="buffer"/>.
+    /// </summary>
+    /// <param name="buffer">The target; 20 characters are enough for every value.</param>
+    /// <param name="value">The integer to write.</param>
+    /// <returns>The position of the first written character.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)] // .NET Framework does not inline loops by itself.
+    private protected static int WriteInteger(Span<char> buffer, long value)
+    {
+        var position = buffer.Length;
+        var remaining = GetMagnitude(value);
+
+        do
+        {
+            var quotient = remaining / 10;
+            buffer[--position] = (char)('0' + (int)(remaining - (quotient * 10)));
+            remaining = quotient;
+        } while (remaining != 0);
+
+        if (value < 0)
+        {
+            buffer[--position] = '-';
+        }
+
+        return position;
+    }
+
+    // Also correct for long.MinValue
+    private static ulong GetMagnitude(long value) => unchecked((ulong)(value < 0 ? -value : value));
 }

@@ -39,6 +39,22 @@ public partial class CSharpCodeBuilderTests
             "{x}",
             "{-1}",
             "{0,}",
+            "{0,6}|{1,-6}|{2,1}|{0,-1}|{1,0}",
+            "{0, 5}|{1,  -30}|{2,30}",
+            "{0,-0}{1,007}",
+            "{0,5 }",
+            "{0 ,5}",
+            "{0,- 5}",
+            "{0,--5}",
+            "{0,+5}",
+            "{0,x}",
+            "{0,5x}",
+            "{0,-}",
+            "{0,",
+            "{0, ",
+            "{0,-",
+            "{0,5",
+            "{0,5}}",
             "a}{0}",
             "{{0}",
             "{0}" + new string('x', 400),
@@ -52,12 +68,18 @@ public partial class CSharpCodeBuilderTests
             [1.5, "b", 255],
             ["a", null, 1.5],
             [new string('l', 300), "b", "c"],
+            ["a\n", "", "c\r"],
+            [0, 7, 10L],
+            [99, -100, 123456],
+            [int.MinValue, long.MinValue, long.MaxValue],
+            [DayOfWeek.Friday, (byte)1, -1],
         ];
         IFormatProvider?[] providers =
         [
             null,
             CultureInfo.InvariantCulture,
             CultureInfo.GetCultureInfo("de-DE"),
+            new CultureInfo("de-DE") { NumberFormat = { NegativeSign = "minus" } },
             new MarkingFormatter(),
         ];
 
@@ -81,6 +103,24 @@ public partial class CSharpCodeBuilderTests
             select $"'{format}' after '{prefix}', capacity {capacity}: expected '{expected}', actual '{actual}'";
 
         _ = await Assert.That(differences.Take(5)).IsEmpty();
+    }
+
+    [Test]
+    [Arguments("{0,999999}")]
+    [Arguments("{0,-1000000}")]
+    [Arguments("{0,1000001}")]
+    [Arguments("{0,9999999}")]
+    [Arguments("{0,10000000}")]
+    [Arguments("{0,-99999999999}")]
+    [Arguments("{0,00000000000005}")]
+    public async Task AppendFormat_AlignmentLimit_Should_MatchStringFormat(string format)
+    {
+        var provider = CultureInfo.InvariantCulture;
+
+        var expected = Expect("x", () => string.Format(provider, format, "a"));
+        var actual = Actual("x", 11_000_000, b => b.AppendFormat(provider, format, "a"));
+
+        _ = await Assert.That(actual == expected).IsTrue();
     }
 
     [Test]
