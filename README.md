@@ -239,6 +239,8 @@ var culture = new CultureInfo("de-DE");
 builder.AppendFormat(culture, "// Price: {0:C}", 123.45m);
 ```
 
+`AppendFormat` writes items like `{0}` and `{0,-10}` with strings, `int` or `long` directly into the builder. Format specifiers like `{0:X8}` and other argument types go through a separate buffer and take longer. If the format is known at compile time, use `AppendInterpolated` instead.
+
 #### XML Documentation Generation
 
 ```csharp
