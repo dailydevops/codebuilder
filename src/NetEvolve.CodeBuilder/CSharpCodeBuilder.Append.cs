@@ -165,7 +165,7 @@ public partial class CSharpCodeBuilder
 
         EnsureIndented();
         AppendChars(value.AsSpan(startIndex, charCount));
-        TrackLineBreak();
+        TrackLineBreak(value[startIndex + charCount - 1]);
         return this;
     }
 
@@ -184,7 +184,7 @@ public partial class CSharpCodeBuilder
 
         EnsureIndented();
         AppendChars(value);
-        TrackLineBreak();
+        TrackLineBreak(value[value.Length - 1]);
         return this;
     }
 
@@ -205,7 +205,7 @@ public partial class CSharpCodeBuilder
 
         EnsureIndented();
         AppendChars(value, length);
-        TrackLineBreak();
+        TrackLineBreak(value[length - 1]);
         return this;
     }
 #pragma warning restore S6640 // Unsafe code is intentional to support pointer-based, high-performance overloads
@@ -332,7 +332,7 @@ public partial class CSharpCodeBuilder
             AppendChars(source + startIndex, count);
         }
 
-        TrackLineBreak();
+        TrackLineBreak(value[startIndex + count - 1]);
         return this;
     }
 #pragma warning restore S6640 // Unsafe code is intentional: netstandard2.0 has no fast copy from a string
@@ -356,39 +356,24 @@ public partial class CSharpCodeBuilder
     /// </remarks>
     public CSharpCodeBuilder Append(string? value)
     {
-        if (string.IsNullOrEmpty(value) || value is "\0")
+        if (value is null || value.Length == 0)
         {
             return this;
         }
 
-        if (value is "\n" or "\r" or "\r\n")
+        if (value.Length == 1)
+        {
+            return Append(value[0]); // Handles all special characters
+        }
+
+        if (value.Length == 2 && value[0] == '\r' && value[1] == '\n')
         {
             return AppendLine(); // Handle new line characters
         }
 
-        if (value is "}" or "]")
-        {
-            DecrementIndent();
-            if (!_isNewline)
-            {
-                _ = AppendLine(); // Ensure we start a new line before the closing brace
-            }
-        }
-
         EnsureIndented();
-        AppendChars(value!); // netstandard2.0 has no nullable annotation on IsNullOrEmpty
-        TrackLineBreak();
-
-        if (value is "{" or "[")
-        {
-            IncrementIndent();
-            _ = AppendLine();
-        }
-        else if (value is "}" or "]")
-        {
-            _ = AppendLine(); // Newline after closing brace, consistent with char overload
-        }
-
+        AppendChars(value);
+        TrackLineBreak(value[value.Length - 1]);
         return this;
     }
 }

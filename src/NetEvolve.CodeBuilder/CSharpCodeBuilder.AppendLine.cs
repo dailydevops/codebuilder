@@ -15,7 +15,6 @@ public partial class CSharpCodeBuilder
     /// </remarks>
     public CSharpCodeBuilder AppendLine()
     {
-        EnsureIndented(true);
         AppendNewLine();
         _isNewline = true;
         return this;
@@ -33,7 +32,7 @@ public partial class CSharpCodeBuilder
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendLine(string? value) =>
-        value is "{" or "}" or "[" or "]" ? Append(value) : Append(value).AppendLine();
+        value is { Length: 1 } ? AppendLine(value[0]) : Append(value).AppendLine();
 
     /// <summary>
     /// Appends a subset of a string followed by a line terminator to the current builder.

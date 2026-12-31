@@ -5,6 +5,33 @@ using System;
 public partial class CSharpCodeBuilderTests
 {
     [Test]
+    [Arguments(false, 0)]
+    [Arguments(false, 1)]
+    [Arguments(false, 4)]
+    [Arguments(false, 5)]
+    [Arguments(false, 100)]
+    [Arguments(true, 0)]
+    [Arguments(true, 1)]
+    [Arguments(true, 2)]
+    [Arguments(true, 16)]
+    [Arguments(true, 17)]
+    [Arguments(true, 100)]
+    public async Task Append_AnyIndentationDepth_Should_Write_Complete_Indentation(bool useTabs, int level)
+    {
+        var builder = new CSharpCodeBuilder { UseTabs = useTabs };
+        for (var i = 0; i < level; i++)
+        {
+            builder.IncrementIndent();
+        }
+
+        _ = builder.Append("a").Append("b").AppendLine().AppendLine().Append("c");
+
+        var indentation = useTabs ? new string('\t', level) : new string(' ', level * 4);
+        var expected = indentation + "ab" + Environment.NewLine + Environment.NewLine + indentation + "c";
+        _ = await Assert.That(builder.ToString()).IsEqualTo(expected);
+    }
+
+    [Test]
     public async Task IncrementIndent_Should_Increase_Indentation_Level()
     {
         var builder = new CSharpCodeBuilder();
