@@ -340,7 +340,7 @@ public partial class CSharpCodeBuilder
             return docBuilder.AppendLine(" />");
         }
 
-        return docBuilder.Append(">").AppendDocText(content).Append("</").AppendDocText(elementName).AppendLine(">");
+        return docBuilder.Append('>').AppendDocText(content).Append("</").AppendDocText(elementName).AppendLine(">");
     }
 
     // Lists and arrays are iterated by index, because the enumerator behind the interface is an allocation. The exact

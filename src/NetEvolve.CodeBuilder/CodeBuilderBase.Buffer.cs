@@ -277,13 +277,18 @@ public partial class CodeBuilderBase
         return ArrayPool<char>.Shared.Rent(initialCapacity == 0 ? DefaultCapacity : initialCapacity);
     }
 
-    private static void ThrowIfNegative(int value, string paramName)
+#if NET8_0_OR_GREATER
+    private protected static void ThrowIfNegative(int value, string paramName) =>
+        ArgumentOutOfRangeException.ThrowIfNegative(value, paramName);
+#else
+    private protected static void ThrowIfNegative(int value, string paramName)
     {
         if (value < 0)
         {
             throw new ArgumentOutOfRangeException(paramName);
         }
     }
+#endif
 
     // Validate before EnsureIndented, so a rejected call leaves the builder unmodified.
     private protected static void ThrowIfInvalidRange(int length, int startIndex, int count, string countName)
