@@ -21,7 +21,7 @@ public partial class CodeBuilderBase
     // One released array of 256 characters per thread, instead of the pool: ToString() keeps the array, and renting
     // from a pool that does not get its arrays back searches the part of every processor.
     [ThreadStatic]
-    private static char[]? t_spare;
+    private static char[]? _spare;
 
     // Rented with Rent, or empty. Only ReplaceBuffer gives an array back, and only after the field refers to another
     // one, so that an array is given back at most once and is not used afterwards.
@@ -98,14 +98,14 @@ public partial class CodeBuilderBase
             return;
         }
 
-        const uint Pair = ' ' * 0x0001_0001U;
+        const uint pair = ' ' * 0x0001_0001U;
         fixed (char* start = &buffer[length])
         {
             var end = start + count;
             for (var target = start; target < end; target += 4)
             {
-                *(uint*)target = Pair;
-                *(uint*)(target + 2) = Pair;
+                *(uint*)target = pair;
+                *(uint*)(target + 2) = pair;
             }
         }
 
@@ -356,8 +356,8 @@ public partial class CodeBuilderBase
         // The pool would answer these sizes with 256 characters as well.
         if (capacity is > MinGrowCapacity / 2 and <= MinGrowCapacity)
         {
-            var spare = t_spare ?? new char[MinGrowCapacity];
-            t_spare = null;
+            var spare = _spare ?? new char[MinGrowCapacity];
+            _spare = null;
             return spare;
         }
 
@@ -455,7 +455,7 @@ public partial class CodeBuilderBase
         // of a rented array.
         if (previous.Length == MinGrowCapacity)
         {
-            t_spare = previous;
+            _spare = previous;
         }
         else if (previous.Length != 0)
         {
@@ -506,23 +506,23 @@ public partial class CodeBuilderBase
 #if !NET
     private unsafe struct Block16
     {
-        public fixed char Values[16];
+        public fixed char _values[16];
     }
 #endif
 
     private unsafe struct Block8
     {
-        public fixed char Values[8];
+        public fixed char _values[8];
     }
 
     private unsafe struct Block4
     {
-        public fixed char Values[4];
+        public fixed char _values[4];
     }
 
     private unsafe struct Block2
     {
-        public fixed char Values[2];
+        public fixed char _values[2];
     }
 }
 #pragma warning restore S6640

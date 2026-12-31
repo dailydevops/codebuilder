@@ -11,7 +11,7 @@ using System.Runtime.InteropServices;
 public partial class CSharpCodeBuilder
 {
     // C# ends a single-line comment at each of these characters.
-    private static readonly char[] _lineTerminators = ['\r', '\n', '\u0085', '\u2028', '\u2029'];
+    private static readonly char[] LineTerminators = ['\r', '\n', '\u0085', '\u2028', '\u2029'];
 
     /// <summary>
     /// Appends a single-line XML documentation comment.
@@ -521,13 +521,13 @@ public partial class CSharpCodeBuilder
 #if NETSTANDARD2_0
     // IndexOfAny is slow with five characters on .NET Framework, but faster than the loop on newer runtimes, which
     // can load this build too: a source generator under "dotnet build", for example.
-    private static readonly bool _isNetFramework = RuntimeInformation.FrameworkDescription.StartsWith(
+    private static readonly bool IsNetFramework = RuntimeInformation.FrameworkDescription.StartsWith(
         ".NET Framework",
         StringComparison.Ordinal
     );
 
     private static int IndexOfLineTerminator(string value, int start) =>
-        _isNetFramework ? ScanForLineTerminator(value, start) : value.IndexOfAny(_lineTerminators, start);
+        IsNetFramework ? ScanForLineTerminator(value, start) : value.IndexOfAny(LineTerminators, start);
 
 #pragma warning disable S6640 // Unsafe code is intentional: the bounds checks cost about as much as the search itself
     private static unsafe int ScanForLineTerminator(string value, int start)
@@ -572,6 +572,6 @@ public partial class CSharpCodeBuilder
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool MayBeLineTerminator(char value) => (uint)(value - '\u000E') >= '\u0085' - '\u000E';
 #else
-    private static int IndexOfLineTerminator(string value, int start) => value.IndexOfAny(_lineTerminators, start);
+    private static int IndexOfLineTerminator(string value, int start) => value.IndexOfAny(LineTerminators, start);
 #endif
 }
