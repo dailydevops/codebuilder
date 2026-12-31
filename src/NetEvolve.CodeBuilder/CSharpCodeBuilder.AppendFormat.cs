@@ -54,7 +54,7 @@ public partial class CSharpCodeBuilder
     /// <param name="format">A composite format string.</param>
     /// <param name="args">An array of objects to format.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="format"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="format"/> or <paramref name="args"/> is <see langword="null"/>.</exception>
     /// <exception cref="FormatException">Thrown when <paramref name="format"/> is invalid or the index of a format item is greater than the number of elements in <paramref name="args"/> minus 1.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendFormat(string format, params object?[] args) =>
@@ -148,7 +148,7 @@ public partial class CSharpCodeBuilder
     /// <param name="format">A composite format string.</param>
     /// <param name="args">An array of objects to format.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="format"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="format"/> or <paramref name="args"/> is <see langword="null"/>.</exception>
     /// <exception cref="FormatException">Thrown when <paramref name="format"/> is invalid or the index of a format item is greater than the number of elements in <paramref name="args"/> minus 1.</exception>
 #if NET8_0_OR_GREATER
     [OverloadResolutionPriority(1)] // A null literal as format keeps its meaning next to CompositeFormat.
@@ -321,7 +321,7 @@ public partial class CSharpCodeBuilder
     /// <param name="format">A composite format string.</param>
     /// <param name="args">An array of objects to format.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="format"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="format"/> or <paramref name="args"/> is <see langword="null"/>.</exception>
     /// <exception cref="FormatException">Thrown when <paramref name="format"/> is invalid or the index of a format item is greater than the number of elements in <paramref name="args"/> minus 1.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendLineFormat(string format, params object?[] args) =>
@@ -381,7 +381,7 @@ public partial class CSharpCodeBuilder
     /// <param name="format">A composite format string.</param>
     /// <param name="args">An array of objects to format.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="format"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="format"/> or <paramref name="args"/> is <see langword="null"/>.</exception>
     /// <exception cref="FormatException">Thrown when <paramref name="format"/> is invalid or the index of a format item is greater than the number of elements in <paramref name="args"/> minus 1.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendLineFormat(IFormatProvider? provider, string format, params object?[] args) =>

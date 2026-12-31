@@ -132,6 +132,24 @@ public partial class CSharpCodeBuilderTests
     }
 
     [Test]
+    public async Task Append_ValueConvertibleToStringAndInt_Should_BindToString()
+    {
+        var builder = new CSharpCodeBuilder { NewLine = "\n" };
+        var value = new StringAndInt();
+
+        _ = builder.Append(value).AppendIf(true, value).AppendLine(value).AppendLineIf(true, value);
+
+        _ = await Assert.That(builder.ToString()).IsEqualTo("textTexttextTexttextText\ntextText\n");
+    }
+
+    private readonly struct StringAndInt
+    {
+        public static implicit operator string(StringAndInt _) => "textText";
+
+        public static implicit operator int(StringAndInt _) => 1;
+    }
+
+    [Test]
     public async Task Append_Integer_Should_NotAllocate()
     {
         var builder = new CSharpCodeBuilder(1 << 16);

@@ -10,6 +10,8 @@ public partial class CSharpCodeBuilder
     /// This method removes all characters from the builder and keeps its capacity,
     /// resets the indentation level to zero, and resets the internal newline-tracking state,
     /// effectively providing a clean slate for building new content.
+    /// <para>Call it only when all scopes are disposed. Inside an open scope, the opening brace is removed, but disposing
+    /// the scope still writes the closing brace, so that the code is unbalanced.</para>
     /// </remarks>
     public CSharpCodeBuilder Clear()
     {
@@ -30,6 +32,10 @@ public partial class CSharpCodeBuilder
     /// <see cref="CodeBuilderBase.Capacity"/> is zero afterwards. It can still be used and gets new memory when needed.</para>
     /// <para>An array of 256 characters, the default size, is kept for the next builder on the same thread, others go to the shared
     /// pool. It is not overwritten. Without this call, it is left to the garbage collector.</para>
+    /// <para>On .NET Framework, the shared pool keeps arrays of up to 1,048,576 characters. A builder that needs a larger
+    /// one allocates it every time.</para>
+    /// <para>Call it only when all scopes are disposed. Inside an open scope, the returned code has no closing brace, and
+    /// disposing the scope writes one into the cleared builder.</para>
     /// </remarks>
     public string ToStringAndClear()
     {

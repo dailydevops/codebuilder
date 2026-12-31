@@ -19,7 +19,7 @@ public partial class CSharpCodeBuilder
     /// <param name="condition">The condition that determines whether to append the value.</param>
     /// <param name="value">The string to append.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <remarks>If the string is null or empty, the method returns without appending anything.</remarks>
+    /// <remarks>If the condition is <see langword="true"/> and the string is null or empty, only the line terminator is appended.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendLineIf(bool condition, string? value) => condition ? AppendLine(value) : this;
 
@@ -48,7 +48,7 @@ public partial class CSharpCodeBuilder
     /// <param name="condition">The condition that determines whether to append the value.</param>
     /// <param name="value">The read-only memory containing the characters to append.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <remarks>If the memory is empty, the method returns without appending anything.</remarks>
+    /// <remarks>If the condition is <see langword="true"/> and the memory is empty, only the line terminator is appended.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendLineIf(bool condition, ReadOnlyMemory<char> value) =>
         condition ? AppendLine(value) : this;
@@ -65,7 +65,7 @@ public partial class CSharpCodeBuilder
     /// Thrown when <paramref name="condition"/> is <see langword="true"/> and <paramref name="startIndex"/> or <paramref name="count"/> is outside the range of the
     /// <paramref name="value"/>, even if it is empty.
     /// </exception>
-    /// <remarks>If the memory is empty, the method returns without appending anything.</remarks>
+    /// <remarks>If the condition is <see langword="true"/> and the memory is empty, only the line terminator is appended.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendLineIf(bool condition, ReadOnlyMemory<char> value, int startIndex, int count) =>
         condition ? AppendLine(value, startIndex, count) : this;
@@ -104,7 +104,7 @@ public partial class CSharpCodeBuilder
     /// <param name="condition">The condition that determines whether to append the value.</param>
     /// <param name="value">The character array to append.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <remarks>If the array is null or empty, the method returns without appending anything.</remarks>
+    /// <remarks>If the condition is <see langword="true"/> and the array is null or empty, only the line terminator is appended.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendLineIf(bool condition, char[]? value) => condition ? AppendLine(value) : this;
 
@@ -120,7 +120,7 @@ public partial class CSharpCodeBuilder
     /// Thrown when <paramref name="condition"/> is <see langword="true"/> and <paramref name="startIndex"/> or <paramref name="charCount"/> is outside the range of the
     /// non-null <paramref name="value"/>, even if it is empty.
     /// </exception>
-    /// <remarks>If the array is null or empty, the method returns without appending anything.</remarks>
+    /// <remarks>If the condition is <see langword="true"/> and the array is null or empty, only the line terminator is appended.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendLineIf(bool condition, char[]? value, int startIndex, int charCount) =>
         condition ? AppendLine(value, startIndex, charCount) : this;
@@ -132,7 +132,7 @@ public partial class CSharpCodeBuilder
     /// <param name="value">A pointer to a character array.</param>
     /// <param name="length">The number of characters to append.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <remarks>If the pointer is null or length is negative, the method returns without appending anything.</remarks>
+    /// <remarks>If the condition is <see langword="true"/> and the pointer is null or the length is zero or negative, only the line terminator is appended.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
 #pragma warning disable S6640 // Unsafe code is intentional to support pointer-based, high-performance overloads
     public unsafe CSharpCodeBuilder AppendLineIf(bool condition, char* value, int length) =>
@@ -177,6 +177,7 @@ public partial class CSharpCodeBuilder
     /// <param name="value">The integer to append.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
     /// <remarks>The decimal digits are written independent of the culture; see <see cref="Append(int)"/>.</remarks>
+    [OverloadResolutionPriority(-1)] // A value with conversions to string and int binds to string.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendLineIf(bool condition, int value) => condition ? AppendLine(value) : this;
 
@@ -187,6 +188,7 @@ public partial class CSharpCodeBuilder
     /// <param name="value">The integer to append.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
     /// <remarks>The decimal digits are written independent of the culture; see <see cref="Append(long)"/>.</remarks>
+    [OverloadResolutionPriority(-1)] // A value with conversions to string and int binds to string.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendLineIf(bool condition, long value) => condition ? AppendLine(value) : this;
 }
