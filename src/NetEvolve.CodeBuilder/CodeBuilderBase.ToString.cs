@@ -1,5 +1,7 @@
 namespace NetEvolve.CodeBuilder;
 
+using System;
+
 public partial class CodeBuilderBase
 {
     /// <summary>
@@ -10,4 +12,26 @@ public partial class CodeBuilderBase
     /// The content of the builder is not changed.
     /// </remarks>
     public sealed override string ToString() => new string(_buffer, 0, _length);
+
+    /// <summary>
+    /// Returns a part of the string that has been built by this <see cref="CSharpCodeBuilder"/>.
+    /// </summary>
+    /// <param name="startIndex">The position of the first character.</param>
+    /// <param name="length">The number of characters.</param>
+    /// <returns>The specified part of the content.</returns>
+    /// <remarks>
+    /// <para>The content of the builder is not changed. Use this method to leave out a trailing line break without a copy
+    /// of the whole content.</para>
+    /// <para>To return the memory to the shared pool afterwards, call <see cref="CSharpCodeBuilder.Clear"/> and then
+    /// <see cref="CSharpCodeBuilder.ToStringAndClear"/>, which does not create a string when the builder is empty.</para>
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// Thrown when <paramref name="startIndex"/> or <paramref name="length"/> is outside the range of the content.
+    /// </exception>
+    public string ToString(int startIndex, int length)
+    {
+        ThrowIfInvalidRange(_length, startIndex, length, nameof(length));
+
+        return new string(_buffer, startIndex, length);
+    }
 }

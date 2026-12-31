@@ -153,6 +153,33 @@ public partial class CodeBuilderBase
     }
 
     /// <summary>
+    /// Moves the characters from <paramref name="index"/> on to the right and copies the text into the gap.
+    /// </summary>
+    /// <param name="index">The position of the text; not negative and not greater than the length.</param>
+    /// <param name="value">The text to insert.</param>
+    private protected void InsertChars(int index, string value)
+    {
+        var count = value.Length;
+        var source = _buffer;
+        var target = source;
+        if (count > source.Length - _length)
+        {
+            target = ArrayPool<char>.Shared.Rent(GetCapacityFor(count));
+            Array.Copy(source, target, index);
+        }
+
+        Array.Copy(source, index, target, index + count, _length - index); // Correct for overlapping ranges
+        value.CopyTo(0, target, index, count);
+
+        if (target != source)
+        {
+            ReplaceBuffer(target);
+        }
+
+        _length += count;
+    }
+
+    /// <summary>
     /// Returns the memory to the pool. The builder rents new memory with the next append.
     /// </summary>
     private protected void ReleaseBuffer()
@@ -181,6 +208,20 @@ public partial class CodeBuilderBase
         if (value < 0)
         {
             throw new ArgumentOutOfRangeException(paramName);
+        }
+    }
+
+    // Validate before EnsureIndented, so a rejected call leaves the builder unmodified.
+    private protected static void ThrowIfInvalidRange(int length, int startIndex, int count, string countName)
+    {
+        if (startIndex < 0 || startIndex > length)
+        {
+            throw new ArgumentOutOfRangeException(nameof(startIndex));
+        }
+
+        if (count < 0 || count > length - startIndex)
+        {
+            throw new ArgumentOutOfRangeException(countName);
         }
     }
 

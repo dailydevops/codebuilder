@@ -25,7 +25,7 @@ public partial class CSharpCodeBuilder
     /// </summary>
     /// <returns>The string that has been built.</returns>
     /// <remarks>
-    /// <para>Use this method instead of <see cref="CodeBuilderBase.ToString"/> when the text is complete, so that the next
+    /// <para>Use this method instead of <see cref="CodeBuilderBase.ToString()"/> when the text is complete, so that the next
     /// builder can reuse the memory. The builder is reset like with <see cref="Clear"/>, except that
     /// <see cref="CodeBuilderBase.Capacity"/> is zero afterwards. It can still be used and gets new memory when needed.</para>
     /// <para>The memory is not overwritten when it is returned. Without this call, it is left to the garbage collector.</para>

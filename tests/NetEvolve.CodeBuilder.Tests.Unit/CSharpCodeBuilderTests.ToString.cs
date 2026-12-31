@@ -85,4 +85,38 @@ public partial class CSharpCodeBuilderTests
         _ = await Assert.That(result2).IsEqualTo("Hello World");
         _ = await Assert.That(result1).IsEqualTo(result2);
     }
+
+    [Test]
+    [Arguments(0, 5, "Hello")]
+    [Arguments(0, 4, "Hell")]
+    [Arguments(1, 3, "ell")]
+    [Arguments(0, 0, "")]
+    [Arguments(5, 0, "")]
+    public async Task ToString_WithRange_Should_Return_Part_And_Keep_Content(
+        int startIndex,
+        int length,
+        string expected
+    )
+    {
+        var builder = new CSharpCodeBuilder().Append("Hello");
+
+        _ = await Assert.That(builder.ToString(startIndex, length)).IsEqualTo(expected);
+        _ = await Assert.That(builder.ToString()).IsEqualTo("Hello");
+    }
+
+    [Test]
+    [Arguments(-1, 0, "startIndex")]
+    [Arguments(6, 0, "startIndex")]
+    [Arguments(0, -1, "length")]
+    [Arguments(0, 6, "length")]
+    [Arguments(5, 1, "length")]
+    [Arguments(1, int.MaxValue, "length")]
+    public async Task ToString_WithInvalidRange_Should_Throw(int startIndex, int length, string parameterName)
+    {
+        var builder = new CSharpCodeBuilder(100).Append("Hello");
+
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => builder.ToString(startIndex, length));
+
+        _ = await Assert.That(exception!.ParamName).IsEqualTo(parameterName);
+    }
 }

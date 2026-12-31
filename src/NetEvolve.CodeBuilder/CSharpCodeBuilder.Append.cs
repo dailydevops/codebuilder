@@ -391,18 +391,4 @@ public partial class CSharpCodeBuilder
 
         return this;
     }
-
-    // Validate before EnsureIndented, so a rejected call leaves the builder unmodified.
-    private static void ThrowIfInvalidRange(int length, int startIndex, int count, string countName)
-    {
-        if (startIndex < 0 || startIndex > length)
-        {
-            throw new ArgumentOutOfRangeException(nameof(startIndex));
-        }
-
-        if (count < 0 || count > length - startIndex)
-        {
-            throw new ArgumentOutOfRangeException(countName);
-        }
-    }
 }
