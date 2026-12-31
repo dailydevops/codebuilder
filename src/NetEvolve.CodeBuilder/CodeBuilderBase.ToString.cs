@@ -7,7 +7,7 @@ public partial class CodeBuilderBase
     /// </summary>
     /// <returns>The string representation of the current instance.</returns>
     /// <remarks>
-    /// This method returns the content of the internal <see cref="System.Text.StringBuilder"/>.
+    /// The content of the builder is not changed.
     /// </remarks>
-    public sealed override string ToString() => _builder.ToString();
+    public sealed override string ToString() => new string(_buffer, 0, _length);
 }

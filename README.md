@@ -10,7 +10,7 @@
 This package provides a powerful code building solution that simplifies the creation of well-formatted C# code through programmatic means. The main goal is to provide developers with a time-saving tool that handles the complexity of proper code formatting, indentation, and structure, with a focus on:
 
 - **Automatic indentation management** for code blocks with `{` and `}` characters
-- **High-performance operations** built on top of `StringBuilder` with optimized memory usage
+- **High-performance operations** on a contiguous buffer from the shared array pool
 - **Flexible formatting options** supporting both spaces and tabs for indentation
 - **Conditional code generation** with `AppendIf` and `AppendLineIf` methods
 - **Culture-aware formatting** with `AppendFormat` methods
@@ -24,7 +24,7 @@ This package provides a powerful code building solution that simplifies the crea
 - Configurable indentation using spaces or tabs
 
 ### High-Performance Architecture
-- Built on top of `StringBuilder` for optimal memory usage
+- Contiguous buffer from `ArrayPool<char>.Shared`, reusable through `ToStringAndClear()`
 - Support for pre-allocated capacity to minimize memory allocations
 - Efficient string building with minimal overhead
 
@@ -255,6 +255,9 @@ builder.EnsureCapacity(2048);
 
 // Clear content while keeping capacity
 builder.Clear();
+
+// Get the result and return the memory to the shared pool, so that the next builder can reuse it
+string code = builder.ToStringAndClear();
 ```
 
 ## 🏗️ Real-World Examples
@@ -398,12 +401,13 @@ public string GenerateInterface(string interfaceName, List<MethodSignature> meth
 | `Clear()` | Removes all content from the builder |
 | `EnsureCapacity(int)` | Ensures the builder has at least the specified capacity |
 | `ToString()` | Returns the built string |
+| `ToStringAndClear()` | Returns the built string, clears the builder and returns its memory to the shared pool |
 
 ### Properties
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `Capacity` | `int` | Gets the current capacity of the internal StringBuilder |
+| `Capacity` | `int` | Gets the current capacity of the internal buffer |
 | `Length` | `int` | Gets the current length of the content |
 | `NewLine` | `string` | Gets or sets the line terminator that the builder writes |
 | `UseTabs` | `bool` | Gets or sets whether to use tabs instead of spaces for indentation |

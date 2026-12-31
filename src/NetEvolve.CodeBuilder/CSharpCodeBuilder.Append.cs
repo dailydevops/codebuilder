@@ -13,7 +13,7 @@ public partial class CSharpCodeBuilder
     public CSharpCodeBuilder Append(bool value)
     {
         EnsureIndented();
-        _ = _builder.Append(value ? "true" : "false");
+        AppendChars(value ? "true" : "false");
         return this;
     }
 
@@ -41,7 +41,7 @@ public partial class CSharpCodeBuilder
         }
 
         EnsureIndented();
-        _ = _builder.Append(value, repeatCount);
+        AppendRepeated(value, repeatCount);
         return this;
     }
 
@@ -82,7 +82,7 @@ public partial class CSharpCodeBuilder
         }
 
         EnsureIndented();
-        _ = _builder.Append(value);
+        AppendChar(value);
 
         if (value is '{' or '[')
         {
@@ -164,7 +164,7 @@ public partial class CSharpCodeBuilder
         }
 
         EnsureIndented();
-        _ = _builder.Append(value, startIndex, charCount);
+        AppendChars(value.AsSpan(startIndex, charCount));
         TrackLineBreak();
         return this;
     }
@@ -183,7 +183,7 @@ public partial class CSharpCodeBuilder
         }
 
         EnsureIndented();
-        _ = _builder.Append(value);
+        AppendChars(value);
         TrackLineBreak();
         return this;
     }
@@ -204,7 +204,7 @@ public partial class CSharpCodeBuilder
         }
 
         EnsureIndented();
-        _ = _builder.Append(value, length);
+        AppendChars(value, length);
         TrackLineBreak();
         return this;
     }
@@ -312,7 +312,8 @@ public partial class CSharpCodeBuilder
     /// non-null <paramref name="value"/>, even if it is empty.
     /// </exception>
     /// <remarks>If the string is null or <paramref name="count"/> is zero, the method returns without appending anything.</remarks>
-    public CSharpCodeBuilder Append(string? value, int startIndex, int count)
+#pragma warning disable S6640 // Unsafe code is intentional: netstandard2.0 has no fast copy from a string
+    public unsafe CSharpCodeBuilder Append(string? value, int startIndex, int count)
     {
         if (value is null)
         {
@@ -326,10 +327,15 @@ public partial class CSharpCodeBuilder
         }
 
         EnsureIndented();
-        _ = _builder.Append(value, startIndex, count);
+        fixed (char* source = value)
+        {
+            AppendChars(source + startIndex, count);
+        }
+
         TrackLineBreak();
         return this;
     }
+#pragma warning restore S6640 // Unsafe code is intentional: netstandard2.0 has no fast copy from a string
 
     /// <summary>
     /// Appends a string to the current builder.
@@ -370,7 +376,7 @@ public partial class CSharpCodeBuilder
         }
 
         EnsureIndented();
-        _ = _builder.Append(value);
+        AppendChars(value!); // netstandard2.0 has no nullable annotation on IsNullOrEmpty
         TrackLineBreak();
 
         if (value is "{" or "[")
@@ -385,21 +391,6 @@ public partial class CSharpCodeBuilder
 
         return this;
     }
-
-    // netstandard2.0 has no span overload on StringBuilder; the pointer overload avoids a temporary string.
-#if NETSTANDARD2_0
-#pragma warning disable S6640 // Unsafe code is intentional to avoid allocations
-    private unsafe void AppendChars(ReadOnlySpan<char> value)
-    {
-        fixed (char* pointer = value)
-        {
-            _ = _builder.Append(pointer, value.Length);
-        }
-    }
-#pragma warning restore S6640 // Unsafe code is intentional to avoid allocations
-#else
-    private void AppendChars(ReadOnlySpan<char> value) => _ = _builder.Append(value);
-#endif
 
     // Validate before EnsureIndented, so a rejected call leaves the builder unmodified.
     private static void ThrowIfInvalidRange(int length, int startIndex, int count, string countName)

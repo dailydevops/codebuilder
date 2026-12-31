@@ -16,7 +16,7 @@ public partial class CSharpCodeBuilder
     public CSharpCodeBuilder AppendLine()
     {
         EnsureIndented(true);
-        _ = _builder.Append(NewLine);
+        AppendNewLine();
         _isNewline = true;
         return this;
     }

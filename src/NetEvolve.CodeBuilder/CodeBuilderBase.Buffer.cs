@@ -1,0 +1,280 @@
+namespace NetEvolve.CodeBuilder;
+
+using System;
+using System.Buffers;
+using System.Runtime.CompilerServices;
+
+// Unsafe code is intentional: netstandard2.0 has no fast copy between a string and an array.
+// Every copy is preceded by a check that the target range lies within the buffer.
+#pragma warning disable S6640
+public partial class CodeBuilderBase
+{
+    private const int DefaultCapacity = 16;
+
+    // The first growth skips the small sizes, each of which would cost a rent, a copy and a return.
+    private const int MinGrowCapacity = 256;
+
+    // The longest possible string; doubling beyond it has no use.
+    private const int MaxDoubledCapacity = 0x3FFFFFDF;
+
+    // Rented from ArrayPool<char>.Shared, or empty. Only ReplaceBuffer gives an array back, and only after the field
+    // refers to another one, so that an array is returned at most once and is not used afterwards.
+    private char[] _buffer;
+    private protected int _length;
+
+    private protected void AppendChar(char value)
+    {
+        var buffer = _buffer;
+        var length = _length;
+        if ((uint)length < (uint)buffer.Length)
+        {
+            buffer[length] = value;
+            _length = length + 1;
+        }
+        else
+        {
+            AppendRepeated(value, 1);
+        }
+    }
+
+    private protected unsafe void AppendRepeated(char value, int count)
+    {
+        if ((uint)count > (uint)(_buffer.Length - _length))
+        {
+            Grow(count);
+        }
+
+        if (count is < 2 or > 16)
+        {
+            Fill(_buffer, _length, count, value);
+        }
+        else
+        {
+            // Typical indentation: two characters at a time; the last pair may overlap the one before.
+            var pair = value * 0x0001_0001U;
+            fixed (char* buffer = _buffer)
+            {
+                var target = buffer + _length;
+                var last = target + count - 2;
+                for (; target < last; target += 2)
+                {
+                    *(uint*)target = pair;
+                }
+
+                *(uint*)last = pair;
+            }
+        }
+
+        _length += count;
+    }
+
+    // Separate method: .NET Framework clears the memory of a span local on every call of the method that contains it.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void Fill(char[] buffer, int startIndex, int count, char value) =>
+        buffer.AsSpan(startIndex, count).Fill(value);
+
+    private protected void AppendNewLine()
+    {
+        var newLine = _newLine;
+        if (_buffer.Length - _length < newLine.Length)
+        {
+            Grow(newLine.Length);
+        }
+
+        var buffer = _buffer;
+        var length = _length;
+        buffer[length++] = newLine[0];
+        if (newLine.Length == 2)
+        {
+            buffer[length++] = newLine[1];
+        }
+
+        _length = length;
+    }
+
+    private protected unsafe void AppendChars(string value)
+    {
+        var count = value.Length;
+        if (count > _buffer.Length - _length)
+        {
+            Grow(count);
+        }
+
+        fixed (char* source = value)
+        fixed (char* buffer = _buffer)
+        {
+            Copy(source, buffer + _length, count);
+        }
+
+        _length += count;
+    }
+
+    private protected unsafe void AppendChars(ReadOnlySpan<char> value)
+    {
+        fixed (char* source = value)
+        {
+            AppendChars(source, value.Length);
+        }
+    }
+
+    /// <summary>
+    /// Copies <paramref name="count"/> characters to the end of the buffer.
+    /// </summary>
+    /// <param name="source">The pinned or unmanaged source; at least <paramref name="count"/> characters long.</param>
+    /// <param name="count">The number of characters; not negative.</param>
+    private protected unsafe void AppendChars(char* source, int count)
+    {
+        var buffer = _buffer;
+        var length = _length;
+        if ((uint)count > (uint)(buffer.Length - length))
+        {
+            GrowAndAppend(source, count);
+            return;
+        }
+
+        fixed (char* target = buffer)
+        {
+            Copy(source, target + length, count);
+        }
+
+        _length = length + count;
+    }
+
+    private protected void AppendChars(System.Text.StringBuilder value)
+    {
+        var count = value.Length;
+        if (count > _buffer.Length - _length)
+        {
+            Grow(count);
+        }
+
+        value.CopyTo(0, _buffer, _length, count);
+        _length += count;
+    }
+
+    /// <summary>
+    /// Returns the memory to the pool. The builder rents new memory with the next append.
+    /// </summary>
+    private protected void ReleaseBuffer()
+    {
+        _length = 0;
+        ReplaceBuffer([]);
+    }
+
+    private protected void EnsureBufferCapacity(int capacity)
+    {
+        ThrowIfNegative(capacity, nameof(capacity));
+        if (capacity > _buffer.Length)
+        {
+            ReplaceBuffer(RentCopy(capacity));
+        }
+    }
+
+    private static char[] RentInitial(int initialCapacity)
+    {
+        ThrowIfNegative(initialCapacity, nameof(initialCapacity));
+        return ArrayPool<char>.Shared.Rent(initialCapacity == 0 ? DefaultCapacity : initialCapacity);
+    }
+
+    private static void ThrowIfNegative(int value, string paramName)
+    {
+        if (value < 0)
+        {
+            throw new ArgumentOutOfRangeException(paramName);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void Grow(int count) => ReplaceBuffer(RentCopy(GetCapacityFor(count)));
+
+    // The previous buffer is returned after the copy, so the source may be a part of it.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private unsafe void GrowAndAppend(char* source, int count)
+    {
+        var buffer = RentCopy(GetCapacityFor(count));
+        fixed (char* target = buffer)
+        {
+            Copy(source, target + _length, count);
+        }
+
+        ReplaceBuffer(buffer);
+        _length += count;
+    }
+
+    private int GetCapacityFor(int count)
+    {
+        if (count < 0 || count > int.MaxValue - _length)
+        {
+            throw new ArgumentOutOfRangeException(nameof(count), "The text exceeds the maximum length of the builder.");
+        }
+
+        var doubled = (int)Math.Min((uint)_buffer.Length * 2, MaxDoubledCapacity);
+        return Math.Max(_length + count, Math.Max(doubled, MinGrowCapacity));
+    }
+
+    private char[] RentCopy(int capacity)
+    {
+        var buffer = ArrayPool<char>.Shared.Rent(capacity);
+        Array.Copy(_buffer, buffer, _length);
+        return buffer;
+    }
+
+    private void ReplaceBuffer(char[] buffer)
+    {
+        var previous = _buffer;
+        _buffer = buffer;
+        if (previous.Length != 0)
+        {
+            // Not cleared: the built string holds the same text in the same process, and no renter may rely on the
+            // content of a rented array.
+            ArrayPool<char>.Shared.Return(previous);
+        }
+    }
+
+    // Short text is copied with two overlapping blocks, which avoids the call to the block copy.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static unsafe void Copy(char* source, char* target, int count)
+    {
+        if (count > 16)
+        {
+            var bytes = (long)count * sizeof(char);
+            Buffer.MemoryCopy(source, target, bytes, bytes);
+        }
+        else if (count > 8)
+        {
+            *(Block8*)target = *(Block8*)source;
+            *(Block8*)(target + count - 8) = *(Block8*)(source + count - 8);
+        }
+        else if (count >= 4)
+        {
+            *(Block4*)target = *(Block4*)source;
+            *(Block4*)(target + count - 4) = *(Block4*)(source + count - 4);
+        }
+        else if (count >= 2)
+        {
+            *(Block2*)target = *(Block2*)source;
+            *(Block2*)(target + count - 2) = *(Block2*)(source + count - 2);
+        }
+        else if (count == 1)
+        {
+            *target = *source;
+        }
+    }
+
+    // Fixed buffers have the alignment of a character, so these copies are valid at every position.
+    private unsafe struct Block8
+    {
+        public fixed char Values[8];
+    }
+
+    private unsafe struct Block4
+    {
+        public fixed char Values[4];
+    }
+
+    private unsafe struct Block2
+    {
+        public fixed char Values[2];
+    }
+}
+#pragma warning restore S6640
