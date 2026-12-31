@@ -310,6 +310,8 @@ public string Name { get; }
 
 With C# 13 or later, `AppendFormat($"...")` and `AppendLineFormat($"...")` take the `FormattableString` overload, which formats with the invariant culture. Older compilers treat the finished text as a format string, unless you cast it to `FormattableString`.
 
+Do not pass an interpolated string together with a format provider, as in `AppendFormat(provider, $"...")`. The compiler formats it with the current culture, not with `provider`, and the finished text is then parsed as a format string, so braces in a value are read as format items. Omit the provider, which formats with the invariant culture (C# 13 or later), or cast to `FormattableString`, format it yourself and pass the result to `Append`: `builder.Append(((FormattableString)$"...").ToString(provider))`.
+
 #### XML Documentation Generation
 
 ```csharp

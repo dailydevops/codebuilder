@@ -72,6 +72,13 @@ public partial class CSharpCodeBuilder
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="format"/> is <see langword="null"/>.</exception>
     /// <exception cref="FormatException">Thrown when <paramref name="format"/> is invalid or the index of a format item is greater than zero.</exception>
+    /// <remarks>
+    /// Do not pass an interpolated string as <paramref name="format"/>. The compiler formats it with the current culture,
+    /// not with <paramref name="provider"/>, and the finished text is then parsed as a format string.
+    /// Omit the provider instead (<c>AppendFormat($"...")</c> formats with the invariant culture with C# 13 or later), or cast to
+    /// <see cref="FormattableString"/> and pass the result of <see cref="FormattableString.ToString(IFormatProvider)"/> to
+    /// <c>Append(string)</c>.
+    /// </remarks>
 #if NET8_0_OR_GREATER
     [OverloadResolutionPriority(1)] // A null literal as format keeps its meaning next to CompositeFormat.
 #endif
@@ -97,6 +104,13 @@ public partial class CSharpCodeBuilder
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="format"/> is <see langword="null"/>.</exception>
     /// <exception cref="FormatException">Thrown when <paramref name="format"/> is invalid or the index of a format item is greater than one.</exception>
+    /// <remarks>
+    /// Do not pass an interpolated string as <paramref name="format"/>. The compiler formats it with the current culture,
+    /// not with <paramref name="provider"/>, and the finished text is then parsed as a format string.
+    /// Omit the provider instead (<c>AppendFormat($"...")</c> formats with the invariant culture with C# 13 or later), or cast to
+    /// <see cref="FormattableString"/> and pass the result of <see cref="FormattableString.ToString(IFormatProvider)"/> to
+    /// <c>Append(string)</c>.
+    /// </remarks>
 #if NET8_0_OR_GREATER
     [OverloadResolutionPriority(1)] // A null literal as format keeps its meaning next to CompositeFormat.
 #endif
@@ -123,6 +137,13 @@ public partial class CSharpCodeBuilder
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="format"/> is <see langword="null"/>.</exception>
     /// <exception cref="FormatException">Thrown when <paramref name="format"/> is invalid or the index of a format item is greater than two.</exception>
+    /// <remarks>
+    /// Do not pass an interpolated string as <paramref name="format"/>. The compiler formats it with the current culture,
+    /// not with <paramref name="provider"/>, and the finished text is then parsed as a format string.
+    /// Omit the provider instead (<c>AppendFormat($"...")</c> formats with the invariant culture with C# 13 or later), or cast to
+    /// <see cref="FormattableString"/> and pass the result of <see cref="FormattableString.ToString(IFormatProvider)"/> to
+    /// <c>Append(string)</c>.
+    /// </remarks>
 #if NET8_0_OR_GREATER
     [OverloadResolutionPriority(1)] // A null literal as format keeps its meaning next to CompositeFormat.
 #endif
@@ -153,6 +174,13 @@ public partial class CSharpCodeBuilder
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="format"/> or <paramref name="args"/> is <see langword="null"/>.</exception>
     /// <exception cref="FormatException">Thrown when <paramref name="format"/> is invalid or the index of a format item is greater than the number of elements in <paramref name="args"/> minus 1.</exception>
+    /// <remarks>
+    /// Do not pass an interpolated string as <paramref name="format"/>. The compiler formats it with the current culture,
+    /// not with <paramref name="provider"/>, and the finished text is then parsed as a format string.
+    /// Omit the provider instead (<c>AppendFormat($"...")</c> formats with the invariant culture with C# 13 or later), or cast to
+    /// <see cref="FormattableString"/> and pass the result of <see cref="FormattableString.ToString(IFormatProvider)"/> to
+    /// <c>Append(string)</c>.
+    /// </remarks>
 #if NET8_0_OR_GREATER
     [OverloadResolutionPriority(1)] // A null literal as format keeps its meaning next to CompositeFormat.
 #endif
@@ -339,6 +367,13 @@ public partial class CSharpCodeBuilder
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="format"/> is <see langword="null"/>.</exception>
     /// <exception cref="FormatException">Thrown when <paramref name="format"/> is invalid or the index of a format item is greater than zero.</exception>
+    /// <remarks>
+    /// Do not pass an interpolated string as <paramref name="format"/>. The compiler formats it with the current culture,
+    /// not with <paramref name="provider"/>, and the finished text is then parsed as a format string.
+    /// Omit the provider instead (<c>AppendLineFormat($"...")</c> formats with the invariant culture with C# 13 or later), or cast to
+    /// <see cref="FormattableString"/> and pass the result of <see cref="FormattableString.ToString(IFormatProvider)"/> to
+    /// <c>AppendLine(string)</c>.
+    /// </remarks>
 #if NET8_0_OR_GREATER
     [OverloadResolutionPriority(1)] // A null literal as format keeps its meaning next to CompositeFormat.
 #endif
@@ -356,6 +391,13 @@ public partial class CSharpCodeBuilder
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="format"/> is <see langword="null"/>.</exception>
     /// <exception cref="FormatException">Thrown when <paramref name="format"/> is invalid or the index of a format item is greater than one.</exception>
+    /// <remarks>
+    /// Do not pass an interpolated string as <paramref name="format"/>. The compiler formats it with the current culture,
+    /// not with <paramref name="provider"/>, and the finished text is then parsed as a format string.
+    /// Omit the provider instead (<c>AppendLineFormat($"...")</c> formats with the invariant culture with C# 13 or later), or cast to
+    /// <see cref="FormattableString"/> and pass the result of <see cref="FormattableString.ToString(IFormatProvider)"/> to
+    /// <c>AppendLine(string)</c>.
+    /// </remarks>
 #if NET8_0_OR_GREATER
     [OverloadResolutionPriority(1)] // A null literal as format keeps its meaning next to CompositeFormat.
 #endif
@@ -374,6 +416,13 @@ public partial class CSharpCodeBuilder
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="format"/> is <see langword="null"/>.</exception>
     /// <exception cref="FormatException">Thrown when <paramref name="format"/> is invalid or the index of a format item is greater than two.</exception>
+    /// <remarks>
+    /// Do not pass an interpolated string as <paramref name="format"/>. The compiler formats it with the current culture,
+    /// not with <paramref name="provider"/>, and the finished text is then parsed as a format string.
+    /// Omit the provider instead (<c>AppendLineFormat($"...")</c> formats with the invariant culture with C# 13 or later), or cast to
+    /// <see cref="FormattableString"/> and pass the result of <see cref="FormattableString.ToString(IFormatProvider)"/> to
+    /// <c>AppendLine(string)</c>.
+    /// </remarks>
 #if NET8_0_OR_GREATER
     [OverloadResolutionPriority(1)] // A null literal as format keeps its meaning next to CompositeFormat.
 #endif
@@ -395,6 +444,13 @@ public partial class CSharpCodeBuilder
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="format"/> or <paramref name="args"/> is <see langword="null"/>.</exception>
     /// <exception cref="FormatException">Thrown when <paramref name="format"/> is invalid or the index of a format item is greater than the number of elements in <paramref name="args"/> minus 1.</exception>
+    /// <remarks>
+    /// Do not pass an interpolated string as <paramref name="format"/>. The compiler formats it with the current culture,
+    /// not with <paramref name="provider"/>, and the finished text is then parsed as a format string.
+    /// Omit the provider instead (<c>AppendLineFormat($"...")</c> formats with the invariant culture with C# 13 or later), or cast to
+    /// <see cref="FormattableString"/> and pass the result of <see cref="FormattableString.ToString(IFormatProvider)"/> to
+    /// <c>AppendLine(string)</c>.
+    /// </remarks>
 #if NET8_0_OR_GREATER
     [OverloadResolutionPriority(1)] // A null literal as format keeps its meaning next to CompositeFormat.
 #endif
