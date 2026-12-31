@@ -60,8 +60,13 @@ public partial class CSharpCodeBuilderTests
             .ConfigureAwait(false);
         await AssertNotModified(builder => builder.Append(ReadOnlyMemory<char>.Empty, startIndex, count), "start")
             .ConfigureAwait(false);
-        // Span.Slice reports no parameter name.
-        await AssertNotModified(builder => builder.Append(ReadOnlySpan<char>.Empty, startIndex, count), null)
+        // The name comes from Span.Slice: none on .NET, "start" in System.Memory on .NET Framework.
+#if NETFRAMEWORK
+        const string? sliceParamName = "start";
+#else
+        const string? sliceParamName = null;
+#endif
+        await AssertNotModified(builder => builder.Append(ReadOnlySpan<char>.Empty, startIndex, count), sliceParamName)
             .ConfigureAwait(false);
     }
 

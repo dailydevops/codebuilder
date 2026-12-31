@@ -60,7 +60,7 @@ public partial class CSharpCodeBuilderTests
 
             _ = await Assert.That(builder.ToString()).IsEqualTo(prefix);
 
-            var expected = prefix[^1] == '\n' ? prefix + "    x" : prefix + "x";
+            var expected = prefix[prefix.Length - 1] == '\n' ? prefix + "    x" : prefix + "x";
             _ = await Assert.That(builder.Append("x").ToString()).IsEqualTo(expected);
         }
     }

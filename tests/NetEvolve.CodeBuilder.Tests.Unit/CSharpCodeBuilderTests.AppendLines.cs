@@ -242,7 +242,14 @@ public partial class CSharpCodeBuilderTests
         var value = 123456;
 
         var allocated = MeasureAllocatedBytes(() =>
-            builder.AppendLines(text).AppendLines($"{text}\n{value:X}").AppendText($"{text}")
+            builder
+                .AppendLines(text)
+#if TESTS_NETSTANDARD_BUILD
+                .AppendLines($"{text}\n{value}") // A format needs a string without ISpanFormattable.
+#else
+                .AppendLines($"{text}\n{value:X}")
+#endif
+                .AppendText($"{text}")
         );
         _ = await Assert.That(allocated).IsEqualTo(0L);
     }

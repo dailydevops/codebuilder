@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs the unit tests against the netstandard2.0 build, which source generators load. -->
+  <PropertyGroup>
+    <TargetFrameworks>net10.0</TargetFrameworks>
+    <!-- .NET Framework runs on Windows only. -->
+    <TargetFrameworks Condition=" $([MSBuild]::IsOSPlatform('Windows')) ">net48;$(TargetFrameworks)</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+    <NoWarn>$(NoWarn);CA2000</NoWarn>
+    <!-- For the few assertions that differ for this build. -->
+    <DefineConstants>$(DefineConstants);TESTS_NETSTANDARD_BUILD</DefineConstants>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- A background GC raises GC.GetAllocatedBytesForCurrentThread by up to 8 KB without an allocation. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The excluded file covers overloads that netstandard2.0 does not have. -->
+    <Compile Include="..\NetEvolve.CodeBuilder.Tests.Unit\*.cs" Exclude="..\NetEvolve.CodeBuilder.Tests.Unit\*.AppendFormatComposite.cs" />
+  </ItemGroup>
+  <ItemGroup Condition=" '$(TargetFramework)' == 'net48' ">
+    <!-- The README examples are the same on every runtime, and reading the file needs modern APIs. -->
+    <Compile Remove="..\NetEvolve.CodeBuilder.Tests.Unit\*.Readme.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+    <PackageReference Include="NetEvolve.Extensions.TUnit" />
+    <PackageReference Include="TUnit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\NetEvolve.CodeBuilder\NetEvolve.CodeBuilder.csproj" SetTargetFramework="TargetFramework=netstandard2.0" SkipGetTargetFrameworkProperties="true" />
+  </ItemGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="NetEvolve.Extensions.TUnit.UnitTestAttribute" />
+  </ItemGroup>
+</Project>
