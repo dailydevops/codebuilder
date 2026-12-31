@@ -45,6 +45,21 @@ public partial class CSharpCodeBuilderTests
     }
 
     [Test]
+    public async Task NewLine_ChangedBetweenAppends_Should_Apply_To_Following_Lines()
+    {
+        var builder = new CSharpCodeBuilder { NewLine = "\n" };
+        _ = builder.AppendLine("a").AppendLine();
+
+        builder.NewLine = "\r\n";
+        _ = builder.AppendLine("b").AppendLine();
+
+        builder.NewLine = "\r";
+        _ = builder.AppendLine("c").AppendLine();
+
+        _ = await Assert.That(builder.ToString()).IsEqualTo("a\n\nb\r\n\r\nc\r\r");
+    }
+
+    [Test]
     public async Task NewLine_Clear_Should_Keep_Value()
     {
         var builder = new CSharpCodeBuilder { NewLine = "\n" };

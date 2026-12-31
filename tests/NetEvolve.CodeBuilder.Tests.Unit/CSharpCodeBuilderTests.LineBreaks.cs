@@ -38,6 +38,37 @@ public partial class CSharpCodeBuilderTests
     }
 
     [Test]
+    public async Task Append_SubsetOverloads_Should_TrackLastCharacterOfSubset()
+    {
+        const string text = "\na\nb\n";
+        var builder = new CSharpCodeBuilder();
+        _ = builder.Append("{");
+
+        // The first subset ends with a line break, the second one ends right before a line break.
+        _ = builder
+            .Append(text, 1, 2)
+            .Append(text, 3, 1)
+            .Append(text.ToCharArray(), 1, 2)
+            .Append(text.ToCharArray(), 3, 1)
+            .Append(text.AsSpan(), 1, 2)
+            .Append(text.AsSpan(), 3, 1)
+            .Append(text.AsMemory(), 1, 2)
+            .Append(text.AsMemory(), 3, 1);
+        AppendPointer(builder, text);
+        _ = builder.Append("x");
+
+        _ = await Assert.That(Normalize(builder)).IsEqualTo("{\n    a\n    ba\n    ba\n    ba\n    ba\n    bx");
+
+        static unsafe void AppendPointer(CSharpCodeBuilder builder, string text)
+        {
+            fixed (char* pointer = text)
+            {
+                _ = builder.Append(pointer + 1, 2).Append(pointer + 3, 1);
+            }
+        }
+    }
+
+    [Test]
     public async Task Append_StringEndingWithCarriageReturn_Should_IndentNextAppend()
     {
         var builder = new CSharpCodeBuilder();

@@ -41,10 +41,10 @@ public partial class CSharpCodeBuilder
 
     internal void HandlerRawAppend(string? value)
     {
-        if (!string.IsNullOrEmpty(value))
+        if (value is not null && value.Length != 0)
         {
-            AppendChars(value!); // netstandard2.0 has no nullable annotation on IsNullOrEmpty
-            TrackLineBreak();
+            AppendChars(value);
+            TrackLineBreak(value[value.Length - 1]);
         }
     }
 
