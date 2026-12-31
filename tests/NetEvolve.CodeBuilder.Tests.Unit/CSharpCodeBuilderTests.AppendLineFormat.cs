@@ -3,6 +3,9 @@
 using System;
 using System.Globalization;
 
+// Calls without a provider are a subject of these tests.
+#pragma warning disable CA1305
+
 public partial class CSharpCodeBuilderTests
 {
     [Test]
@@ -27,7 +30,6 @@ public partial class CSharpCodeBuilderTests
 
     // CA1305 is intentionally suppressed: the purpose of this test is to verify that the
     // no-provider overload resolves correctly and delegates to InvariantCulture.
-#pragma warning disable CA1305
     [Test]
     public async Task AppendLineFormat_MultipleArguments_Should_Format_Correctly()
     {
@@ -37,7 +39,6 @@ public partial class CSharpCodeBuilderTests
 
         _ = await Assert.That(builder.ToString()).IsEqualTo("public string Name" + Environment.NewLine);
     }
-#pragma warning restore CA1305
 
     [Test]
     public async Task AppendLineFormat_Should_Apply_Indentation()
