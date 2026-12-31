@@ -161,7 +161,8 @@ public partial class CSharpCodeBuilder
     /// <param name="value">The character array to append.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
     /// <remarks>If the array is null or empty, the method returns without appending anything.</remarks>
-    public CSharpCodeBuilder Append(char[]? value)
+#pragma warning disable S6640 // Unsafe code is intentional: a span is slow on .NET Framework
+    public unsafe CSharpCodeBuilder Append(char[]? value)
     {
         if (value is null || value.Length == 0)
         {
@@ -169,10 +170,15 @@ public partial class CSharpCodeBuilder
         }
 
         EnsureIndented();
-        AppendChars(value);
+        fixed (char* source = &value[0])
+        {
+            AppendChars(source, value.Length);
+        }
+
         TrackLineBreak(value[value.Length - 1]);
         return this;
     }
+#pragma warning restore S6640 // Unsafe code is intentional: a span is slow on .NET Framework
 
     /// <summary>
     /// Appends characters from a pointer to the current builder.
