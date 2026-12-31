@@ -245,7 +245,8 @@ public partial class CSharpCodeBuilder
     /// <param name="value">The read-only span containing the characters to append.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
     /// <remarks>If the span is empty, the method returns without appending anything.</remarks>
-    public CSharpCodeBuilder Append(ReadOnlySpan<char> value)
+#pragma warning disable S6640 // Unsafe code is intentional: passing the span on copies it on .NET Framework
+    public unsafe CSharpCodeBuilder Append(ReadOnlySpan<char> value)
     {
         if (value.IsEmpty)
         {
@@ -253,10 +254,15 @@ public partial class CSharpCodeBuilder
         }
 
         EnsureIndented();
-        AppendChars(value);
+        fixed (char* source = value)
+        {
+            AppendChars(source, value.Length);
+        }
+
         TrackLineBreak();
         return this;
     }
+#pragma warning restore S6640 // Unsafe code is intentional: passing the span on copies it on .NET Framework
 
     /// <summary>
     /// Appends a subset of a read-only span of characters to the current builder.
