@@ -10,9 +10,7 @@ using System.Runtime.CompilerServices;
 #pragma warning disable S6640
 public partial class CodeBuilderBase
 {
-    private const int DefaultCapacity = 16;
-
-    // The first growth skips the small sizes, each of which would cost a rent, a copy and a return.
+    // A new builder and the first growth skip the small sizes, each of which would cost a rent, a copy and a return.
     private const int MinGrowCapacity = 256;
 
     // The longest possible string; doubling beyond it has no use.
@@ -274,7 +272,7 @@ public partial class CodeBuilderBase
     private static char[] RentInitial(int initialCapacity)
     {
         ThrowIfNegative(initialCapacity, nameof(initialCapacity));
-        return ArrayPool<char>.Shared.Rent(initialCapacity == 0 ? DefaultCapacity : initialCapacity);
+        return ArrayPool<char>.Shared.Rent(initialCapacity == 0 ? MinGrowCapacity : initialCapacity);
     }
 
 #if NET8_0_OR_GREATER
