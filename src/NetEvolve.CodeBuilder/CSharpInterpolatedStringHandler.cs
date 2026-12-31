@@ -25,10 +25,12 @@ public ref struct CSharpInterpolatedStringHandler
     /// <param name="literalLength">The total length of all literal parts (hint for capacity).</param>
     /// <param name="formattedCount">The number of formatted holes in the interpolated string.</param>
     /// <param name="builder">The <see cref="CSharpCodeBuilder"/> to append to.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpInterpolatedStringHandler(int literalLength, int formattedCount, CSharpCodeBuilder builder)
     {
         _owner = builder;
         _indentEnsured = false;
+        builder?.HandlerReserve(literalLength, formattedCount);
     }
 
     private void EnsureIndented()
@@ -50,6 +52,16 @@ public ref struct CSharpInterpolatedStringHandler
         }
 
 #if NET6_0_OR_GREATER
+        if (
+            alignment == 0
+            && typeof(T).IsValueType
+            && DirectFormat<T>.IsSupported
+            && _owner.HandlerTryFormat(value, format, ref _indentEnsured)
+        )
+        {
+            return;
+        }
+
         FormatOnStack(value, alignment, format);
 #else
         FormatAsString(value, alignment, format);
@@ -57,6 +69,23 @@ public ref struct CSharpInterpolatedStringHandler
     }
 
 #if NET6_0_OR_GREATER
+    // Only these types may write directly into the buffer of the builder: their TryFormat never runs foreign code. Any
+    // other type could use the same builder while it formats, and so return the array to the pool that it writes to.
+    private static class DirectFormat<T>
+    {
+        // Evaluated once per type; the JIT compiler treats the value as a constant in optimized code.
+        internal static readonly bool IsSupported =
+            default(T) is ISpanFormattable
+            && (
+                typeof(T).IsPrimitive
+                || typeof(T) == typeof(decimal)
+                || typeof(T) == typeof(Guid)
+                || typeof(T) == typeof(DateTime)
+                || typeof(T) == typeof(DateTimeOffset)
+                || typeof(T) == typeof(TimeSpan)
+            );
+    }
+
     // Separate method, so that the string path above does not pay for the stack buffer.
     [SkipLocalsInit] // Only the written part of the buffer is read.
     private void FormatOnStack<T>(T value, int alignment, string? format)
