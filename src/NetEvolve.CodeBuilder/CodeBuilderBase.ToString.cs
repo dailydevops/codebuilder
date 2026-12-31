@@ -51,6 +51,8 @@ public partial class CodeBuilderBase
     /// </exception>
     public void CopyTo(char[] destination)
     {
+        // A throw expression, because an if statement raises CA1510 on .NET 8 and later,
+        // and ArgumentNullException.ThrowIfNull does not exist on netstandard.
         var length = (destination ?? throw new ArgumentNullException(nameof(destination))).Length;
         if (length < _length)
         {
