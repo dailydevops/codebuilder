@@ -1,4 +1,4 @@
-#if NET8_0
+#if !NET9_0_OR_GREATER
 #pragma warning disable NE0002 // The compiler finds the attribute by its full name, an internal definition is enough.
 namespace System.Runtime.CompilerServices;
 

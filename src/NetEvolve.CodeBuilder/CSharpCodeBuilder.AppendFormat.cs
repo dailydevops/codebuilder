@@ -257,7 +257,15 @@ public partial class CSharpCodeBuilder
     /// </summary>
     /// <param name="formattable">The formattable string to append.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <remarks>If <paramref name="formattable"/> is <see langword="null"/>, the method returns without appending anything.</remarks>
+    /// <remarks>
+    /// <para>If <paramref name="formattable"/> is <see langword="null"/>, the method returns without appending anything.</para>
+    /// <para>
+    /// With C# 13 or later, <c>AppendFormat($"...")</c> binds to this overload. Older compilers bind it to
+    /// <c>AppendFormat(string, params object[])</c>, unless the argument is cast to <see cref="FormattableString"/>.
+    /// Prefer <c>AppendInterpolated</c>, which writes the parts directly into the builder.
+    /// </para>
+    /// </remarks>
+    [OverloadResolutionPriority(1)] // An interpolated string must not be parsed again as a format string.
     public CSharpCodeBuilder AppendFormat(FormattableString? formattable)
     {
         if (formattable is null)
@@ -384,7 +392,15 @@ public partial class CSharpCodeBuilder
     /// </summary>
     /// <param name="formattable">The formattable string to append.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <remarks>If <paramref name="formattable"/> is <see langword="null"/>, only the line terminator is appended.</remarks>
+    /// <remarks>
+    /// <para>If <paramref name="formattable"/> is <see langword="null"/>, only the line terminator is appended.</para>
+    /// <para>
+    /// With C# 13 or later, <c>AppendLineFormat($"...")</c> binds to this overload. Older compilers bind it to
+    /// <c>AppendLineFormat(string, params object[])</c>, unless the argument is cast to <see cref="FormattableString"/>.
+    /// Prefer <c>AppendLineInterpolated</c>, which writes the parts directly into the builder.
+    /// </para>
+    /// </remarks>
+    [OverloadResolutionPriority(1)] // An interpolated string must not be parsed again as a format string.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendLineFormat(FormattableString? formattable) => AppendFormat(formattable).AppendLine();
 
