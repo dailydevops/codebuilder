@@ -98,6 +98,47 @@ public partial class CSharpCodeBuilder
     }
 
     /// <summary>
+    /// Appends an integer to the current builder.
+    /// </summary>
+    /// <param name="value">The integer to append.</param>
+    /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
+    /// <remarks>
+    /// The decimal digits are written independent of the culture, with <c>'-'</c> as the negative sign.
+    /// Arithmetic on characters has the type <see cref="int"/>: <c>Append('a' + 1)</c> appends <c>98</c>. Cast the
+    /// result to <see cref="char"/> to append the character.
+    /// </remarks>
+    public CSharpCodeBuilder Append(int value) => Append((long)value);
+
+    /// <summary>
+    /// Appends a 64-bit integer to the current builder.
+    /// </summary>
+    /// <param name="value">The integer to append.</param>
+    /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
+    /// <remarks>The decimal digits are written independent of the culture, with <c>'-'</c> as the negative sign.</remarks>
+    public CSharpCodeBuilder Append(long value)
+    {
+        Span<char> buffer = stackalloc char[20]; // Length of long.MinValue
+        var position = buffer.Length;
+        var remaining = unchecked((ulong)(value < 0 ? -value : value)); // Also correct for long.MinValue
+
+        do
+        {
+            var quotient = remaining / 10;
+            buffer[--position] = (char)('0' + (int)(remaining - (quotient * 10)));
+            remaining = quotient;
+        } while (remaining != 0);
+
+        if (value < 0)
+        {
+            buffer[--position] = '-';
+        }
+
+        EnsureIndented();
+        AppendChars(buffer.Slice(position));
+        return this;
+    }
+
+    /// <summary>
     /// Appends a subset of an array of characters to the current builder.
     /// </summary>
     /// <param name="value">The character array to append.</param>

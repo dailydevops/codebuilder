@@ -157,4 +157,24 @@ public partial class CSharpCodeBuilder
     /// <remarks>If the string is null or empty, the method returns without appending anything.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendIf(bool condition, string? value) => condition ? Append(value) : this;
+
+    /// <summary>
+    /// Appends an integer to the current builder if the specified condition is true.
+    /// </summary>
+    /// <param name="condition">The condition that determines whether to append the value.</param>
+    /// <param name="value">The integer to append.</param>
+    /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
+    /// <remarks>The decimal digits are written independent of the culture; see <see cref="Append(int)"/>.</remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public CSharpCodeBuilder AppendIf(bool condition, int value) => condition ? Append(value) : this;
+
+    /// <summary>
+    /// Appends a 64-bit integer to the current builder if the specified condition is true.
+    /// </summary>
+    /// <param name="condition">The condition that determines whether to append the value.</param>
+    /// <param name="value">The integer to append.</param>
+    /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
+    /// <remarks>The decimal digits are written independent of the culture; see <see cref="Append(long)"/>.</remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public CSharpCodeBuilder AppendIf(bool condition, long value) => condition ? Append(value) : this;
 }
