@@ -21,7 +21,19 @@ public partial class CSharpCodeBuilder
     /// <item><description>A single <c>'\r'</c>, U+0085, U+2028 and U+2029 end a line in C#, but not here. The text after them is not indented, so inside a raw string literal the compiler can report CS8999.</description></item>
     /// </list>
     /// </remarks>
-    public CSharpCodeBuilder AppendLines(string? text)
+    public CSharpCodeBuilder AppendLines(string? text) => AppendText(text).AppendLine();
+
+    /// <summary>
+    /// Appends a text with several lines, each with the current indentation, and leaves the last line open.
+    /// </summary>
+    /// <param name="text">The text to append.</param>
+    /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
+    /// <remarks>
+    /// Works like <see cref="AppendLines(string?)"/>, but writes no line terminator after the last line.
+    /// <see langword="null"/> and an empty text write nothing. A <c>"\r\n"</c> must not be split between two calls.
+    /// </remarks>
+    [OverloadResolutionPriority(-1)] // A constant interpolated string still binds to the handler.
+    public CSharpCodeBuilder AppendText(string? text)
     {
         if (!string.IsNullOrEmpty(text))
         {
@@ -31,7 +43,7 @@ public partial class CSharpCodeBuilder
             }
         }
 
-        return AppendLine();
+        return this;
     }
 
     /// <summary>

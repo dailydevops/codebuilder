@@ -339,6 +339,9 @@ public partial class CSharpCodeBuilder
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="format"/> is <see langword="null"/>.</exception>
     /// <exception cref="FormatException">Thrown when <paramref name="format"/> is invalid or the index of a format item is greater than zero.</exception>
+#if NET8_0_OR_GREATER
+    [OverloadResolutionPriority(1)] // A null literal as format keeps its meaning next to CompositeFormat.
+#endif
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendLineFormat(IFormatProvider? provider, string format, object? arg0) =>
         AppendFormat(provider, format, arg0).AppendLine();
@@ -353,6 +356,9 @@ public partial class CSharpCodeBuilder
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="format"/> is <see langword="null"/>.</exception>
     /// <exception cref="FormatException">Thrown when <paramref name="format"/> is invalid or the index of a format item is greater than one.</exception>
+#if NET8_0_OR_GREATER
+    [OverloadResolutionPriority(1)] // A null literal as format keeps its meaning next to CompositeFormat.
+#endif
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendLineFormat(IFormatProvider? provider, string format, object? arg0, object? arg1) =>
         AppendFormat(provider, format, arg0, arg1).AppendLine();
@@ -368,6 +374,9 @@ public partial class CSharpCodeBuilder
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="format"/> is <see langword="null"/>.</exception>
     /// <exception cref="FormatException">Thrown when <paramref name="format"/> is invalid or the index of a format item is greater than two.</exception>
+#if NET8_0_OR_GREATER
+    [OverloadResolutionPriority(1)] // A null literal as format keeps its meaning next to CompositeFormat.
+#endif
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendLineFormat(
         IFormatProvider? provider,
@@ -386,6 +395,9 @@ public partial class CSharpCodeBuilder
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="format"/> or <paramref name="args"/> is <see langword="null"/>.</exception>
     /// <exception cref="FormatException">Thrown when <paramref name="format"/> is invalid or the index of a format item is greater than the number of elements in <paramref name="args"/> minus 1.</exception>
+#if NET8_0_OR_GREATER
+    [OverloadResolutionPriority(1)] // A null literal as format keeps its meaning next to CompositeFormat.
+#endif
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendLineFormat(IFormatProvider? provider, string format, params object?[] args) =>
         AppendFormat(provider, format, args).AppendLine();
@@ -406,6 +418,81 @@ public partial class CSharpCodeBuilder
     [OverloadResolutionPriority(1)] // An interpolated string must not be parsed again as a format string.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendLineFormat(FormattableString? formattable) => AppendFormat(formattable).AppendLine();
+
+#if NET8_0_OR_GREATER
+    /// <summary>
+    /// Appends a formatted string followed by a line terminator using a parsed format and the specified format provider.
+    /// </summary>
+    /// <typeparam name="TArg0">The type of the object to format.</typeparam>
+    /// <param name="provider">An object that supplies culture-specific formatting information.</param>
+    /// <param name="format">A parsed composite format string.</param>
+    /// <param name="arg0">The object to format.</param>
+    /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="format"/> is <see langword="null"/>.</exception>
+    /// <exception cref="FormatException">Thrown when the index of a format item is greater than or equal to the number of supplied arguments.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public CSharpCodeBuilder AppendLineFormat<TArg0>(IFormatProvider? provider, CompositeFormat format, TArg0 arg0) =>
+        AppendFormat(provider, format, arg0).AppendLine();
+
+    /// <summary>
+    /// Appends a formatted string followed by a line terminator using a parsed format and the specified format provider.
+    /// </summary>
+    /// <typeparam name="TArg0">The type of the first object to format.</typeparam>
+    /// <typeparam name="TArg1">The type of the second object to format.</typeparam>
+    /// <param name="provider">An object that supplies culture-specific formatting information.</param>
+    /// <param name="format">A parsed composite format string.</param>
+    /// <param name="arg0">The first object to format.</param>
+    /// <param name="arg1">The second object to format.</param>
+    /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="format"/> is <see langword="null"/>.</exception>
+    /// <exception cref="FormatException">Thrown when the index of a format item is greater than or equal to the number of supplied arguments.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public CSharpCodeBuilder AppendLineFormat<TArg0, TArg1>(
+        IFormatProvider? provider,
+        CompositeFormat format,
+        TArg0 arg0,
+        TArg1 arg1
+    ) => AppendFormat(provider, format, arg0, arg1).AppendLine();
+
+    /// <summary>
+    /// Appends a formatted string followed by a line terminator using a parsed format and the specified format provider.
+    /// </summary>
+    /// <typeparam name="TArg0">The type of the first object to format.</typeparam>
+    /// <typeparam name="TArg1">The type of the second object to format.</typeparam>
+    /// <typeparam name="TArg2">The type of the third object to format.</typeparam>
+    /// <param name="provider">An object that supplies culture-specific formatting information.</param>
+    /// <param name="format">A parsed composite format string.</param>
+    /// <param name="arg0">The first object to format.</param>
+    /// <param name="arg1">The second object to format.</param>
+    /// <param name="arg2">The third object to format.</param>
+    /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="format"/> is <see langword="null"/>.</exception>
+    /// <exception cref="FormatException">Thrown when the index of a format item is greater than or equal to the number of supplied arguments.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public CSharpCodeBuilder AppendLineFormat<TArg0, TArg1, TArg2>(
+        IFormatProvider? provider,
+        CompositeFormat format,
+        TArg0 arg0,
+        TArg1 arg1,
+        TArg2 arg2
+    ) => AppendFormat(provider, format, arg0, arg1, arg2).AppendLine();
+
+    /// <summary>
+    /// Appends a formatted string followed by a line terminator using a parsed format and the specified format provider.
+    /// </summary>
+    /// <param name="provider">An object that supplies culture-specific formatting information.</param>
+    /// <param name="format">A parsed composite format string.</param>
+    /// <param name="args">An array of objects to format.</param>
+    /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="format"/> or <paramref name="args"/> is <see langword="null"/>.</exception>
+    /// <exception cref="FormatException">Thrown when the index of a format item is greater than or equal to the number of supplied arguments.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public CSharpCodeBuilder AppendLineFormat(
+        IFormatProvider? provider,
+        CompositeFormat format,
+        params object?[] args
+    ) => AppendFormat(provider, format, args).AppendLine();
+#endif
 
     // Formatting takes place in a separate buffer, so that a call that fails or produces no text leaves the builder
     // unchanged. The field is empty while the buffer is in use: an argument may append to this builder when formatted.
