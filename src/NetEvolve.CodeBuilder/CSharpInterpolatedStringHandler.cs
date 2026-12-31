@@ -63,17 +63,7 @@ public ref struct CSharpInterpolatedStringHandler
     {
         // Format on the stack first: empty results must not trigger indentation.
         Span<char> buffer = stackalloc char[256];
-        var handler = new MemoryExtensions.TryWriteInterpolatedStringHandler(
-            0,
-            1,
-            buffer,
-            CultureInfo.InvariantCulture,
-            out _
-        );
-        if (
-            handler.AppendFormatted(value, alignment, format)
-            && buffer.TryWrite(CultureInfo.InvariantCulture, ref handler, out var charsWritten)
-        )
+        if (TryFormat(buffer, value, alignment, format, out var charsWritten))
         {
             AppendFormatted((ReadOnlySpan<char>)buffer.Slice(0, charsWritten));
             return;
@@ -82,9 +72,26 @@ public ref struct CSharpInterpolatedStringHandler
         // The value does not fit into the stack buffer.
         FormatAsString(value, alignment, format);
     }
+
+    internal static bool TryFormat<T>(Span<char> buffer, T value, int alignment, string? format, out int charsWritten)
+    {
+        var handler = new MemoryExtensions.TryWriteInterpolatedStringHandler(
+            0,
+            1,
+            buffer,
+            CultureInfo.InvariantCulture,
+            out _
+        );
+        charsWritten = 0;
+        return handler.AppendFormatted(value, alignment, format)
+            && buffer.TryWrite(CultureInfo.InvariantCulture, ref handler, out charsWritten);
+    }
 #endif
 
-    private void FormatAsString<T>(T value, int alignment, string? format)
+    private void FormatAsString<T>(T value, int alignment, string? format) =>
+        AppendLiteral(ToText(value, alignment, format));
+
+    internal static string ToText<T>(T value, int alignment, string? format)
     {
         // Casting the value itself avoids boxing on modern .NET; a pattern variable would box value types.
         var str = (
@@ -92,8 +99,7 @@ public ref struct CSharpInterpolatedStringHandler
                 ? ((IFormattable)value).ToString(format, CultureInfo.InvariantCulture)
                 : value?.ToString()
         ) ?? string.Empty;
-        str = alignment >= 0 ? str.PadLeft(alignment) : str.PadRight(-alignment);
-        AppendLiteral(str);
+        return alignment >= 0 ? str.PadLeft(alignment) : str.PadRight(-alignment);
     }
 
     /// <summary>Appends a literal string part of the interpolated string.</summary>

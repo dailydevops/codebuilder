@@ -1,4 +1,4 @@
-﻿namespace NetEvolve.CodeBuilder;
+namespace NetEvolve.CodeBuilder;
 
 using System;
 
@@ -351,8 +351,8 @@ public partial class CSharpCodeBuilder
     /// <item><description><c>"}"</c> or <c>"]"</c> — the indentation level is decremented first; if the current position is mid-line, a line terminator is inserted before the character. The character is then appended with the new indentation level, followed by a line terminator. This behavior is consistent with <see cref="Append(char)"/>.</description></item>
     /// </list>
     /// All other strings are appended after applying the current indentation at the start of a new line.
-    /// The text is appended unchanged; embedded lines are not indented. If it ends with a line break, the next append
-    /// is indented. The other text, format and interpolation overloads behave the same way.
+    /// The text is appended unchanged; embedded lines are not indented (see <see cref="AppendLines(string?)"/>). If it ends
+    /// with a line break, the next append is indented. The other text, format and interpolation overloads behave the same way.
     /// </remarks>
     public CSharpCodeBuilder Append(string? value)
     {

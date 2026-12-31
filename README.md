@@ -163,6 +163,47 @@ Supported values are `"\n"`, `"\r\n"` and `"\r"`. Line breaks inside longer appe
 
 ### Advanced Features
 
+#### Multi-Line Text
+
+`AppendLines` and `AppendText` write every line with the current indentation, also lines inside values. A raw string literal can be placed at any level. The interpolated text is written directly to the builder, without a temporary string for the whole text.
+
+```csharp
+var builder = new CSharpCodeBuilder();
+var typeName = "Guid";
+var isSealed = true;
+
+builder.AppendLine("namespace MyNamespace")
+       .Append("{")
+       .AppendText($"public {(isSealed ? "sealed " : "")}class CustomerId")
+       .AppendLines($$"""
+
+           {
+               private readonly {{typeName}} _value;
+
+               public {{typeName}} Value => _value;
+           }
+           """)
+       .Append("}");
+```
+
+**Output:**
+```csharp
+namespace MyNamespace
+{
+    public sealed class CustomerId
+    {
+        private readonly Guid _value;
+
+        public Guid Value => _value;
+    }
+}
+```
+
+- The text is split at `\n` and `\r\n`. Line breaks are written as `NewLine`, empty lines stay empty.
+- `AppendLines` always writes a line terminator after the last line. `null` and an empty text write the line terminator only. `AppendText` writes nothing for an empty text.
+- In the middle of a line, the first line of the text continues that line.
+- Braces do not change the indentation level.
+
 #### Conditional Code Generation
 
 ```csharp
@@ -398,6 +439,7 @@ public string GenerateInterface(string interfaceName, List<MethodSignature> meth
 | `AppendLine(ReadOnlySpan<char>)` | Appends a read-only span followed by a line terminator |
 | `AppendLine(ReadOnlySpan<char>, int, int)` | Appends subset of a read-only span followed by a line terminator |
 | `AppendLine(char*, int)` | Appends unsafe pointer characters followed by a line terminator |
+| `AppendLines(string)` | Appends a text with several lines, each with the current indentation, followed by a line terminator |
 | `Insert(int, string)` | Inserts a string unchanged at the specified position, for example a header in front of the content |
 | `Clear()` | Removes all content from the builder |
 | `EnsureCapacity(int)` | Ensures the builder has at least the specified capacity |
@@ -477,6 +519,8 @@ Available on all target frameworks, with C# 10 or later. Set `LangVersion` in pr
 |--------|-------------|
 | `AppendInterpolated($"...")` | Appends an interpolated string directly to the builder |
 | `AppendLineInterpolated($"...")` | Appends an interpolated string followed by a line terminator |
+| `AppendLines($"...")` | Appends an interpolated string with several lines, each with the current indentation, followed by a line terminator |
+| `AppendText($"...")` | Like `AppendLines($"...")`, but leaves the last line open |
 
 ```csharp
 var typeName = "string";
