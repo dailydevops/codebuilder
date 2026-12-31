@@ -1,6 +1,8 @@
 namespace NetEvolve.CodeBuilder;
 
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 using System.Runtime.CompilerServices;
 #if NETSTANDARD2_0
 using System.Runtime.InteropServices;
@@ -162,10 +164,42 @@ public partial class CSharpCodeBuilder
     /// <param name="description">The description of when the exception is thrown.</param>
     /// <typeparam name="TException">The type of exception that can be thrown. Must be a subclass of <see cref="Exception"/>.</typeparam>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <remarks>If the exception type or description is null or empty, the method returns without appending anything. XML escaping is the responsibility of the caller.</remarks>
+    /// <remarks>
+    /// The type is written without its namespace and in <c>cref</c> syntax: a nested type with its declaring types, a
+    /// generic type with the names of its type parameters, for example <c>Outer.MyException{T}</c>.
+    /// If the description is null or empty, the method returns without appending anything.
+    /// XML escaping is the responsibility of the caller.
+    /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendXmlDocException<TException>(string? description)
-        where TException : Exception => AppendXmlDocException(typeof(TException).Name, description);
+        where TException : Exception => AppendXmlDocException(CrefName<TException>.Value, description);
+
+    // One string per type: reading it again costs less than looking at the type again.
+    private static class CrefName<T>
+    {
+        internal static readonly string Value = GetCrefName(typeof(T));
+    }
+
+    private static string GetCrefName(Type type)
+    {
+        var name = type.Name;
+
+        // Checked first, so that a plain type costs no allocation.
+        if (type.IsGenericType)
+        {
+            // The number behind the backtick counts the own type parameters; those of the declaring types come first.
+            var parts = name.Split('`');
+            if (parts.Length == 2)
+            {
+                var parameters = type.GetGenericTypeDefinition().GetGenericArguments();
+                var arity = int.Parse(parts[1], CultureInfo.InvariantCulture);
+                var own = parameters.Skip(parameters.Length - arity).Select(static parameter => parameter.Name);
+                name = $"{parts[0]}{{{string.Join(", ", own)}}}";
+            }
+        }
+
+        return type.IsNested ? $"{GetCrefName(type.DeclaringType!)}.{name}" : name;
+    }
 
     /// <summary>
     /// Appends multiple XML documentation exception elements.
