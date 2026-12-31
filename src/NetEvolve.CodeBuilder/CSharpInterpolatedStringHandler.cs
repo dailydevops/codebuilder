@@ -45,9 +45,18 @@ public ref struct CSharpInterpolatedStringHandler
     private void Format<T>(T value, int alignment, string? format)
     {
         // Strings need no formatting; appending them directly avoids a second copy.
-        if (alignment == 0 && value is string text)
+        // The first check is constant per type; without it, .NET Framework would box every value type for the second one.
+        if (default(T) is null && value is string text)
         {
-            AppendLiteral(text);
+            if (alignment == 0)
+            {
+                AppendLiteral(text);
+            }
+            else
+            {
+                AppendAligned(text, alignment);
+            }
+
             return;
         }
 
@@ -117,6 +126,45 @@ public ref struct CSharpInterpolatedStringHandler
     }
 #endif
 
+    private void AppendInteger<T>(T value, long number)
+    {
+#if NET6_0_OR_GREATER
+        // Faster than the digits below, but not possible at the start of a line or if the buffer is full.
+        if (_owner.HandlerTryFormat(value, null, ref _indentEnsured))
+        {
+            return;
+        }
+#endif
+
+        // An integer has at least one digit, so the indentation can be written first.
+        EnsureIndented();
+        _owner.HandlerRawAppend(number);
+    }
+
+    private void AppendAligned(string text, int alignment)
+    {
+        var padding = Math.Abs(alignment) - text.Length;
+        if (alignment > 0)
+        {
+            AppendPadding(padding);
+        }
+
+        AppendLiteral(text);
+        if (alignment < 0)
+        {
+            AppendPadding(padding);
+        }
+    }
+
+    private void AppendPadding(int count)
+    {
+        if (count > 0)
+        {
+            EnsureIndented();
+            _owner.HandlerRawAppend(' ', count);
+        }
+    }
+
     private void FormatAsString<T>(T value, int alignment, string? format) =>
         AppendLiteral(ToText(value, alignment, format));
 
@@ -143,6 +191,14 @@ public ref struct CSharpInterpolatedStringHandler
         EnsureIndented();
         _owner.HandlerRawAppend(value);
     }
+
+    /// <summary>Appends an integer from the interpolated string.</summary>
+    /// <param name="value">The integer to append.</param>
+    public void AppendFormatted(int value) => AppendInteger(value, value);
+
+    /// <summary>Appends a 64-bit integer from the interpolated string.</summary>
+    /// <param name="value">The integer to append.</param>
+    public void AppendFormatted(long value) => AppendInteger(value, value);
 
     /// <summary>Appends a formatted value from the interpolated string.</summary>
     /// <typeparam name="T">The type of the value to format.</typeparam>
