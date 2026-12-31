@@ -132,6 +132,19 @@ public partial class CSharpCodeBuilderTests
     }
 
     [Test]
+    public async Task AppendLines_Should_Reserve_ExpectedLength_Without_ChangingContent()
+    {
+        var builder = new CSharpCodeBuilder(16);
+        builder.IncrementIndent();
+
+        _ = new CSharpLinesInterpolatedStringHandler(5000, 10, builder);
+
+        _ = await Assert.That(builder.Capacity).IsGreaterThanOrEqualTo(5110);
+        _ = await Assert.That(builder.Length).IsEqualTo(0);
+        _ = await Assert.That(builder.Append("a").ToString()).IsEqualTo("    a");
+    }
+
+    [Test]
     public async Task AppendLines_Should_NotAllocate()
     {
         var builder = new CSharpCodeBuilder(1 << 20);

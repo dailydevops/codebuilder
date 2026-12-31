@@ -29,6 +29,7 @@ public ref struct CSharpLinesInterpolatedStringHandler
     {
         _owner = builder;
         _pendingCarriageReturn = false;
+        builder?.HandlerReserve(literalLength, formattedCount);
     }
 
     // A '\r' at the end of the last part is not followed by '\n', so it is text.
