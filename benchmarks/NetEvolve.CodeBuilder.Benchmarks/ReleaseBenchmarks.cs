@@ -1,4 +1,4 @@
-namespace NetEvolve.CodeBuilder.Benchmarks;
+﻿namespace NetEvolve.CodeBuilder.Benchmarks;
 
 using System.Reflection;
 using System.Security.Cryptography;

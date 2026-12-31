@@ -1,4 +1,4 @@
-namespace NetEvolve.CodeBuilder;
+﻿namespace NetEvolve.CodeBuilder;
 
 /// <summary>
 /// Represents an open, brace-delimited scope of a <see cref="CSharpCodeBuilder"/>.

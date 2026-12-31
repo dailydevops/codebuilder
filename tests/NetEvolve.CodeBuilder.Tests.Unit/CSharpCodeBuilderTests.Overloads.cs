@@ -1,4 +1,4 @@
-namespace NetEvolve.CodeBuilder.Tests.Unit;
+﻿namespace NetEvolve.CodeBuilder.Tests.Unit;
 
 using System;
 using System.Threading.Tasks;
