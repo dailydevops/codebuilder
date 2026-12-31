@@ -31,4 +31,6 @@ jobs:
     with:
       dotnetVersion: ${{ vars.NE_DOTNET_TARGETFRAMEWORKS }}
       solution: ./CodeBuilder.slnx
-    secrets: inherit
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+      FETCH_TOKEN: ${{ secrets.FETCH_TOKEN }}

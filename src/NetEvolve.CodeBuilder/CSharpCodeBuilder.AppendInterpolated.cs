@@ -57,6 +57,26 @@ public partial class CSharpCodeBuilder
         AppendInteger(value);
     }
 
+#if !NET6_0_OR_GREATER
+    // An unsigned value beyond long.MaxValue arrives as a negative number; its last digit is written separately.
+    internal static int HandlerIntegerLength(long number, bool isUnsigned) =>
+        isUnsigned && number < 0
+            ? GetIntegerLength((long)(unchecked((ulong)number) / 10)) + 1
+            : GetIntegerLength(number);
+
+    internal void HandlerRawAppend(long number, bool isUnsigned)
+    {
+        if (isUnsigned && number < 0)
+        {
+            var value = unchecked((ulong)number);
+            HandlerRawAppend((long)(value / 10));
+            number = (long)(value % 10);
+        }
+
+        HandlerRawAppend(number);
+    }
+#endif
+
     internal void HandlerRawAppend(char value, int repeatCount)
     {
         _isNewline = false;
