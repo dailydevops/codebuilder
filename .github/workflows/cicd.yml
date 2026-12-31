@@ -29,6 +29,9 @@ jobs:
     if: github.run_id != 1
     uses: dailydevops/pipelines/.github/workflows/build-dotnet-single.yml@47e7e0c66335b53c3191772153fc5a55a15838c6 # 2.13.0
     with:
+      dotnetLogging: ${{ inputs.dotnet-logging }}
       dotnetVersion: ${{ vars.NE_DOTNET_TARGETFRAMEWORKS }}
       solution: ./CodeBuilder.slnx
-    secrets: inherit
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+      FETCH_TOKEN: ${{ secrets.FETCH_TOKEN }}

@@ -7,6 +7,9 @@ using System.Text;
 
 public partial class CSharpCodeBuilder
 {
+    // A larger format buffer is not kept: Clear() and ToStringAndClear() could not give its memory back.
+    private const int MaxRetainedFormatCapacity = 4096;
+
     private StringBuilder? _formatBuffer;
 
     /// <summary>
@@ -510,7 +513,7 @@ public partial class CSharpCodeBuilder
             TrackLineBreak();
         }
 
-        _formatBuffer = buffer;
+        _formatBuffer = buffer.Capacity <= MaxRetainedFormatCapacity ? buffer : null;
         return this;
     }
 }
