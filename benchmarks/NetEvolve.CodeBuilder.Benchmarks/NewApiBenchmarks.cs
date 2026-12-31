@@ -9,7 +9,7 @@ using BenchmarkDotNet.Configs;
 public class NewApiBenchmarks
 {
     private const string Name = "Customer";
-    private static readonly string[] _lineBreaks = ["\r\n", "\n"];
+    private static readonly string[] LineBreaks = ["\r\n", "\n"];
 
     [GlobalSetup]
     public void Setup()
@@ -39,7 +39,7 @@ public class NewApiBenchmarks
                     return _cache[key];
                 }
                 """;
-            foreach (var line in text.Split(_lineBreaks, StringSplitOptions.None))
+            foreach (var line in text.Split(LineBreaks, StringSplitOptions.None))
             {
                 _ = builder.Append(line.AsSpan()).AppendLine();
             }

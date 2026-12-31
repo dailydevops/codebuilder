@@ -11,8 +11,8 @@ public class ReleaseBenchmarks
     internal const string BaselineVersion = "1.3.0";
     internal const string VersionVariable = "CODEBUILDER_BASELINE";
 
-    private static readonly string[] _names = [.. Enumerable.Range(0, 1000).Select(i => $"Customer{i}")];
-    private static readonly string[] _docLines =
+    private static readonly string[] Names = [.. Enumerable.Range(0, 1000).Select(i => $"Customer{i}")];
+    private static readonly string[] DocLines =
     [
         "Reads the customer from the database.",
         "The result is cached for five minutes.",
@@ -81,7 +81,7 @@ public class ReleaseBenchmarks
         var builder = new CSharpCodeBuilder();
         for (var i = 0; i < 100; i++)
         {
-            _ = builder.AppendLineInterpolated($"private readonly string _field{i} = nameof({_names[i]});");
+            _ = builder.AppendLineInterpolated($"private readonly string _field{i} = nameof({Names[i]});");
         }
 
         return builder.ToString();
@@ -97,7 +97,7 @@ public class ReleaseBenchmarks
         var builder = new CSharpCodeBuilder();
         for (var i = 0; i < 100; i++)
         {
-            _ = builder.AppendLineFormat("public const {0} {1} = {2};", "int", _names[i], i);
+            _ = builder.AppendLineFormat("public const {0} {1} = {2};", "int", Names[i], i);
         }
 
         return builder.ToString();
@@ -110,7 +110,7 @@ public class ReleaseBenchmarks
         var builder = new CSharpCodeBuilder();
         for (var i = 0; i < 20; i++)
         {
-            _ = builder.AppendXmlDocSummary(_docLines);
+            _ = builder.AppendXmlDocSummary(DocLines);
         }
 
         return builder.ToString();
@@ -124,7 +124,7 @@ public class ReleaseBenchmarks
         for (var i = 0; i < results.Length; i++)
         {
             var builder = new CSharpCodeBuilder();
-            AppendProperty(builder, _names[i]);
+            AppendProperty(builder, Names[i]);
             results[i] = builder.ToString();
         }
 
@@ -143,7 +143,7 @@ public class ReleaseBenchmarks
         {
             for (var i = 0; i < members; i++)
             {
-                AppendProperty(builder, _names[i]);
+                AppendProperty(builder, Names[i]);
             }
 
             for (var i = 0; i < members; i++)
@@ -153,14 +153,14 @@ public class ReleaseBenchmarks
                     .AppendXmlDocParam("name", "The new name.")
                     .AppendXmlDocReturns("The old name.")
                     .Append("public string Rename")
-                    .Append(_names[i])
+                    .Append(Names[i])
                     .AppendLine("(string name)");
                 using (builder.Scope())
                 {
-                    _ = builder.Append("var old = ").Append(_names[i]).AppendLine(";");
+                    _ = builder.Append("var old = ").Append(Names[i]).AppendLine(";");
                     using (builder.ScopeLine("if (name.Length > 0)"))
                     {
-                        _ = builder.Append(_names[i]).AppendLine(" = name;");
+                        _ = builder.Append(Names[i]).AppendLine(" = name;");
                     }
 
                     _ = builder.AppendLine("return old;");
