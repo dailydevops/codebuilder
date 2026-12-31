@@ -90,6 +90,72 @@ public partial class CSharpCodeBuilderTests
     }
 
     [Test]
+    [Arguments("", "    -5\n")]
+    [Arguments("\r", "    \r-5\n")]
+    [Arguments("a\r", "    a\r-5\n")]
+    [Arguments("a\n\r", "    a\n    \r-5\n")]
+    [Arguments("a\r\n", "    a\n    -5\n")]
+    public async Task AppendLines_IntegerAfterLineBreak_Should_Indent_Line_Once(string text, string expected)
+    {
+        var builder = CreateLinesBuilder().AppendLines($"{text}{-5}");
+
+        _ = await Assert.That(builder.ToString()).IsEqualTo(expected);
+    }
+
+    [Test]
+    [Arguments(0L)]
+    [Arguments(-5L)]
+    [Arguments(long.MaxValue)]
+    [Arguments(long.MinValue)]
+    public async Task AppendLines_IntegersAndAlignedStrings_Should_Equal_Finished_Text(long number)
+    {
+        string[] parts = ["", "\r", "\n", "\r\n", "a", "\ra", "a\r", "\n\r", "b\nc", "longer"];
+        var small = unchecked((int)number);
+        var digits = number.ToString(CultureInfo.InvariantCulture);
+        var smallDigits = small.ToString(CultureInfo.InvariantCulture);
+
+        foreach (var first in parts)
+        {
+            foreach (var second in parts)
+            {
+                var integers = CreateLinesBuilder().AppendLines($"{first}{number}{second}{small}{first}");
+                var right = CreateLinesBuilder().AppendLines($"{first}{second, 4}{number}{first, 4}");
+                var left = CreateLinesBuilder().AppendLines($"{first}{second, -4}{number}{first, -4}");
+
+                _ = await Assert
+                    .That(integers.ToString())
+                    .IsEqualTo(
+                        CreateLinesBuilder().AppendLines(first + digits + second + smallDigits + first).ToString()
+                    );
+                _ = await Assert
+                    .That(right.ToString())
+                    .IsEqualTo(
+                        CreateLinesBuilder()
+                            .AppendLines(first + second.PadLeft(4) + digits + first.PadLeft(4))
+                            .ToString()
+                    );
+                _ = await Assert
+                    .That(left.ToString())
+                    .IsEqualTo(
+                        CreateLinesBuilder()
+                            .AppendLines(first + second.PadRight(4) + digits + first.PadRight(4))
+                            .ToString()
+                    );
+            }
+        }
+    }
+
+    [Test]
+    public async Task AppendLines_AlignedNullString_Should_Write_Padding()
+    {
+        string? nothing = null;
+
+        var builder = CreateLinesBuilder().AppendLines($"{nothing, 3}|\n{nothing, -3}|{nothing, 0}");
+
+        _ = await Assert.That(builder.ToString()).IsEqualTo("       |\n       |\n");
+    }
+
+    [Test]
     public async Task AppendLines_FullBuffer_Should_Grow_At_Every_Position()
     {
         for (var filled = 0; filled <= 16; filled++)
