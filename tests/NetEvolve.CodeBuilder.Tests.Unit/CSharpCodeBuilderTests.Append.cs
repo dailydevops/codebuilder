@@ -118,14 +118,21 @@ public partial class CSharpCodeBuilderTests
     }
 
     [Test]
-    public async Task Append_CharArray_With_StartIndex_And_Count_Should_Append_Specified_Characters()
+    [Arguments(1, 3, "bcd")]
+    [Arguments(4, 1, "e")]
+    [Arguments(0, 5, "abcde")]
+    public async Task Append_CharArray_With_StartIndex_And_Count_Should_Append_Specified_Characters(
+        int startIndex,
+        int count,
+        string expected
+    )
     {
         var builder = new CSharpCodeBuilder(10);
         var chars = new[] { 'a', 'b', 'c', 'd', 'e' };
 
-        _ = builder.Append(chars, 1, 3);
+        _ = builder.Append(chars, startIndex, count);
 
-        _ = await Assert.That(builder.ToString()).IsEqualTo("bcd");
+        _ = await Assert.That(builder.ToString()).IsEqualTo(expected);
     }
 
     [Test]
