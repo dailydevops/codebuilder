@@ -23,7 +23,6 @@ public partial class CSharpCodeBuilder
     {
         if (!string.IsNullOrEmpty(text))
         {
-            ReserveLines(text!);
             if (HandlerAppendLines(text!, false))
             {
                 HandlerAppendCarriageReturn();
@@ -115,6 +114,8 @@ public partial class CSharpCodeBuilder
     [MethodImpl((MethodImplOptions)512)]
     private unsafe bool AppendLineParts(char* source, int length, bool pendingCarriageReturn)
     {
+        ReserveLines(length); // Here, so that the values of an interpolated string reserve their space as well.
+
         if (pendingCarriageReturn && *source != '\n')
         {
             EnsureIndented();
