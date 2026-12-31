@@ -83,6 +83,35 @@ public partial class CodeBuilderBase
         _length = length + count;
     }
 
+    /// <summary>
+    /// Appends the space indentation, one block of four characters per level.
+    /// </summary>
+    /// <param name="count">The number of spaces; a multiple of four.</param>
+    private protected unsafe void AppendSpaces(int count)
+    {
+        var buffer = _buffer;
+        var length = _length;
+        // A count that is not positive or does not fit is left to the general path, which grows or rejects it.
+        if (count <= 0 || count > buffer.Length - length)
+        {
+            AppendRepeated(' ', count);
+            return;
+        }
+
+        const uint Pair = ' ' * 0x0001_0001U;
+        fixed (char* start = &buffer[length])
+        {
+            var end = start + count;
+            for (var target = start; target < end; target += 4)
+            {
+                *(uint*)target = Pair;
+                *(uint*)(target + 2) = Pair;
+            }
+        }
+
+        _length = length + count;
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     private void GrowAndRepeat(char value, int count)
     {

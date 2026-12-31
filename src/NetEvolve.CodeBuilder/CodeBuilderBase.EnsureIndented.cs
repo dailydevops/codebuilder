@@ -41,7 +41,7 @@ public partial class CodeBuilderBase
             }
             else
             {
-                AppendRepeated(' ', _indentLevel * 4);
+                AppendSpaces(count);
             }
         }
 
