@@ -12,27 +12,36 @@ public partial class CodeBuilderBase
     /// based on the current indentation level. It only applies indentation if the current position is
     /// at the start of a new line (when <see cref="_isNewline"/> is <see langword="true"/>).
     /// </remarks>
+    /// <param name="textLength">
+    /// The length of the text that follows, if it is known, so that one growth makes room for both.
+    /// </param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private protected void EnsureIndented()
+    private protected void EnsureIndented(int textLength = 0)
     {
         if (_isNewline)
         {
-            AppendIndentation();
+            AppendIndentation(textLength);
         }
     }
 
     // Separate method, so that only the check above is inlined into the callers.
-    private void AppendIndentation()
+    private void AppendIndentation(int textLength)
     {
         if (_indentLevel != 0)
         {
+            var count = UseTabs ? _indentLevel : _indentLevel * 4;
+            if (textLength > _buffer.Length - _length - count)
+            {
+                GrowForHint((long)count + textLength);
+            }
+
             if (UseTabs)
             {
                 AppendRepeated('\t', _indentLevel);
             }
             else
             {
-                AppendRepeated(' ', _indentLevel * 4);
+                AppendSpaces(count);
             }
         }
 
@@ -53,6 +62,7 @@ public partial class CodeBuilderBase
     /// Records whether the appended text ends with a line break, so that the next append is indented.
     /// </summary>
     /// <param name="lastChar">The last character of the appended text.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)] // The JIT of .NET Framework does not inline it on its own.
     private protected void TrackLineBreak(char lastChar) => _isNewline = lastChar is '\r' or '\n';
 
     /// <summary>

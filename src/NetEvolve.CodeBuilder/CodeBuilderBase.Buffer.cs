@@ -58,9 +58,10 @@ public partial class CodeBuilderBase
         {
             // Typical indentation: two characters at a time; the last pair may overlap the one before.
             var pair = value * 0x0001_0001U;
-            fixed (char* start = buffer)
+            // Pinning an element needs fewer checks than pinning the array; count is at least 2 here.
+            fixed (char* start = &buffer[length])
             {
-                var target = start + length;
+                var target = start;
                 var last = target + count - 2;
                 for (; target < last; target += 2)
                 {
@@ -77,6 +78,35 @@ public partial class CodeBuilderBase
         else
         {
             Fill(buffer, length, count, value);
+        }
+
+        _length = length + count;
+    }
+
+    /// <summary>
+    /// Appends the space indentation, one block of four characters per level.
+    /// </summary>
+    /// <param name="count">The number of spaces; a multiple of four.</param>
+    private protected unsafe void AppendSpaces(int count)
+    {
+        var buffer = _buffer;
+        var length = _length;
+        // A count that is not positive or does not fit is left to the general path, which grows or rejects it.
+        if (count <= 0 || count > buffer.Length - length)
+        {
+            AppendRepeated(' ', count);
+            return;
+        }
+
+        const uint Pair = ' ' * 0x0001_0001U;
+        fixed (char* start = &buffer[length])
+        {
+            var end = start + count;
+            for (var target = start; target < end; target += 4)
+            {
+                *(uint*)target = Pair;
+                *(uint*)(target + 2) = Pair;
+            }
         }
 
         _length = length + count;
@@ -128,9 +158,13 @@ public partial class CodeBuilderBase
                 return;
             }
 
-            fixed (char* target = buffer)
+            // An element can only be pinned if there is something to copy: the buffer may be full.
+            if (count != 0)
             {
-                Copy(source, target + length, count);
+                fixed (char* target = &buffer[length])
+                {
+                    Copy(source, target, count);
+                }
             }
         }
 
@@ -160,9 +194,12 @@ public partial class CodeBuilderBase
             return;
         }
 
-        fixed (char* target = buffer)
+        if (count != 0)
         {
-            Copy(source, target + length, count);
+            fixed (char* target = &buffer[length])
+            {
+                Copy(source, target, count);
+            }
         }
 
         _length = length + count;
@@ -432,6 +469,15 @@ public partial class CodeBuilderBase
     {
         if (count > 16)
         {
+#if !NET // .NET copies this length with the block copy as fast; .NET Framework does not.
+            if (count <= 32)
+            {
+                *(Block16*)target = *(Block16*)source;
+                *(Block16*)(target + count - 16) = *(Block16*)(source + count - 16);
+                return;
+            }
+#endif
+
             var bytes = (long)count * sizeof(char);
             Buffer.MemoryCopy(source, target, bytes, bytes);
         }
@@ -457,6 +503,13 @@ public partial class CodeBuilderBase
     }
 
     // Fixed buffers have the alignment of a character, so these copies are valid at every position.
+#if !NET
+    private unsafe struct Block16
+    {
+        public fixed char Values[16];
+    }
+#endif
+
     private unsafe struct Block8
     {
         public fixed char Values[8];
