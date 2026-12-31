@@ -119,8 +119,10 @@ public partial class CSharpCodeBuilderTests
             foreach (var second in parts)
             {
                 var integers = CreateLinesBuilder().AppendLines($"{first}{number}{second}{small}{first}");
-                var right = CreateLinesBuilder().AppendLines($"{first}{second, 4}{number}{first, 4}");
-                var left = CreateLinesBuilder().AppendLines($"{first}{second, -4}{number}{first, -4}");
+                var right = CreateLinesBuilder()
+                    .AppendLines($"{first}{second, 4}{new NonFormattable(second), 4}{number}{first, 4}");
+                var left = CreateLinesBuilder()
+                    .AppendLines($"{first}{second, -4}{new NonFormattable(second), -4}{number}{first, -4}");
 
                 _ = await Assert
                     .That(integers.ToString())
@@ -131,14 +133,14 @@ public partial class CSharpCodeBuilderTests
                     .That(right.ToString())
                     .IsEqualTo(
                         CreateLinesBuilder()
-                            .AppendLines(first + second.PadLeft(4) + digits + first.PadLeft(4))
+                            .AppendLines(first + second.PadLeft(4) + second.PadLeft(4) + digits + first.PadLeft(4))
                             .ToString()
                     );
                 _ = await Assert
                     .That(left.ToString())
                     .IsEqualTo(
                         CreateLinesBuilder()
-                            .AppendLines(first + second.PadRight(4) + digits + first.PadRight(4))
+                            .AppendLines(first + second.PadRight(4) + second.PadRight(4) + digits + first.PadRight(4))
                             .ToString()
                     );
             }
