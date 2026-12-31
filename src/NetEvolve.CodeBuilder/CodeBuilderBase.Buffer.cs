@@ -2,6 +2,7 @@ namespace NetEvolve.CodeBuilder;
 
 using System;
 using System.Buffers;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 
 // Unsafe code is intentional: netstandard2.0 has no fast copy between a string and an array.
@@ -178,6 +179,75 @@ public partial class CodeBuilderBase
 
         _length += count;
     }
+
+    /// <summary>
+    /// Makes room for an interpolated string, so that the buffer grows at most once for a typical one.
+    /// </summary>
+    /// <param name="literalLength">The total length of the literal parts.</param>
+    /// <param name="formattedCount">The number of formatted parts.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)] // The sum is a constant for the interpolated strings of the compiler.
+    internal void HandlerReserve(int literalLength, int formattedCount)
+    {
+        // 11 characters per value, like the interpolation of the framework.
+        var count = literalLength + (formattedCount * 11L);
+        if (count > _buffer.Length - _length)
+        {
+            GrowForHint(count);
+        }
+    }
+
+    // The lengths are only a hint: a sum that no string can have is ignored; the append that exceeds the limit throws.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void GrowForHint(long count)
+    {
+        if (count <= int.MaxValue - _length)
+        {
+            Grow((int)count);
+        }
+    }
+
+#if NET6_0_OR_GREATER
+    /// <summary>
+    /// Formats a value directly into the free part of the buffer.
+    /// </summary>
+    /// <typeparam name="T">A value type that implements <see cref="ISpanFormattable"/> and whose formatting does not run foreign code, which could replace the buffer.</typeparam>
+    /// <param name="value">The value to format.</param>
+    /// <param name="format">The format string.</param>
+    /// <param name="indentEnsured">Whether the interpolated string has already written its indentation.</param>
+    /// <returns>
+    /// <see langword="false"/>, with the builder unchanged, if the value does not fit or indentation may be due.
+    /// </returns>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)] // Unoptimized code would box the value for the cast.
+    internal bool HandlerTryFormat<T>(T value, string? format, ref bool indentEnsured)
+    {
+        // An empty result must not trigger indentation, and the length is not known yet.
+        if (_isNewline && !indentEnsured)
+        {
+            return false;
+        }
+
+        if (
+            !((ISpanFormattable)value!).TryFormat(
+                _buffer.AsSpan(_length),
+                out var charsWritten,
+                format,
+                CultureInfo.InvariantCulture
+            )
+        )
+        {
+            return false;
+        }
+
+        if (charsWritten != 0)
+        {
+            _length += charsWritten;
+            indentEnsured = true;
+            TrackLineBreak();
+        }
+
+        return true;
+    }
+#endif
 
     /// <summary>
     /// Returns the memory to the pool. The builder rents new memory with the next append.
