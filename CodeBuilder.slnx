@@ -23,6 +23,7 @@
     <Project Path="src/NetEvolve.CodeBuilder/NetEvolve.CodeBuilder.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/NetEvolve.CodeBuilder.Tests.NetStandard/NetEvolve.CodeBuilder.Tests.NetStandard.csproj" />
     <Project Path="tests/NetEvolve.CodeBuilder.Tests.Unit/NetEvolve.CodeBuilder.Tests.Unit.csproj" />
     <Project Path="tests/NetEvolve.CodeBuilder.Tests.Integration/NetEvolve.CodeBuilder.Tests.Integration.csproj" />
   </Folder>
