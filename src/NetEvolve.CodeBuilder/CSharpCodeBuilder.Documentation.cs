@@ -2,13 +2,14 @@ namespace NetEvolve.CodeBuilder;
 
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+#if NETSTANDARD2_0
+using System.Runtime.InteropServices;
+#endif
 
 public partial class CSharpCodeBuilder
 {
-#if !NETSTANDARD2_0
     // C# ends a single-line comment at each of these characters.
     private static readonly char[] _lineTerminators = ['\r', '\n', '\u0085', '\u2028', '\u2029'];
-#endif
 
     /// <summary>
     /// Appends a single-line XML documentation comment.
@@ -484,10 +485,18 @@ public partial class CSharpCodeBuilder
     }
 
 #if NETSTANDARD2_0
-    // .NET Framework gets this build, and there IndexOfAny is slow with five characters. Newer runtimes are faster
-    // with IndexOfAny, also those that get the netstandard2.1 build.
+    // IndexOfAny is slow with five characters on .NET Framework, but faster than the loop on newer runtimes, which
+    // can load this build too: a source generator under "dotnet build", for example.
+    private static readonly bool _isNetFramework = RuntimeInformation.FrameworkDescription.StartsWith(
+        ".NET Framework",
+        StringComparison.Ordinal
+    );
+
+    private static int IndexOfLineTerminator(string value, int start) =>
+        _isNetFramework ? ScanForLineTerminator(value, start) : value.IndexOfAny(_lineTerminators, start);
+
 #pragma warning disable S6640 // Unsafe code is intentional: the bounds checks cost about as much as the search itself
-    private static unsafe int IndexOfLineTerminator(string value, int start)
+    private static unsafe int ScanForLineTerminator(string value, int start)
     {
         var length = value.Length;
 
