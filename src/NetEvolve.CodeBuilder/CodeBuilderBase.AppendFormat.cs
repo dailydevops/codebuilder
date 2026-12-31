@@ -133,7 +133,7 @@ public partial class CodeBuilderBase
         return true;
     }
 
-    private static bool IsDirect(object? value) => value is null or string || IsInteger(value);
+    private static bool IsDirect(object? value) => value is null or string or int or long;
 
     // A loop, because Array.TrueForAll calls a delegate for every argument.
     private static bool AreDirect(object?[] args)
@@ -148,8 +148,6 @@ public partial class CodeBuilderBase
 
         return true;
     }
-
-    private static bool IsInteger(object value) => value is int or long;
 
     /// <summary>
     /// Writes an integer or an aligned value. Separate method, so that items like <c>{0}</c> with strings stay fast.

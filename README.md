@@ -282,7 +282,7 @@ builder.AppendLine("public string ")
        .AppendLine("()");
 
 // Pre-allocating capacity
-var largeBuilder = new CSharpCodeBuilder(4096); // Pre-allocate 4KB
+var largeBuilder = new CSharpCodeBuilder(4096); // Pre-allocate 4,096 characters
 ```
 
 #### Capacity Management

@@ -324,13 +324,9 @@ public partial class CodeBuilderBase
 #endif
 
     /// <summary>
-    /// Returns the memory to the pool. The builder rents new memory with the next append.
+    /// Returns the memory of the cleared builder to the pool. The builder rents new memory with the next append.
     /// </summary>
-    private protected void ReleaseBuffer()
-    {
-        _length = 0;
-        ReplaceBuffer([]);
-    }
+    private protected void ReleaseBuffer() => ReplaceBuffer([]);
 
     private protected void EnsureBufferCapacity(int capacity)
     {

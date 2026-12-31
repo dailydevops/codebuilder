@@ -50,7 +50,7 @@ public partial class CSharpCodeBuilder
     internal void HandlerRawAppend(long value)
     {
         _isNewline = false;
-        _ = Append(value);
+        AppendInteger(value);
     }
 
     internal void HandlerRawAppend(char value, int repeatCount)
