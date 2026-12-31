@@ -32,7 +32,7 @@ public partial class CSharpCodeBuilder
     /// </summary>
     /// <param name="summary">The summary text to include in the documentation.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <remarks>If the summary is null or empty, the method returns without appending anything.</remarks>
+    /// <remarks>If the summary is null or empty, the method returns without appending anything. XML escaping is the responsibility of the caller.</remarks>
     public CSharpCodeBuilder AppendXmlDocSummary(string? summary)
     {
         if (string.IsNullOrEmpty(summary))
@@ -53,7 +53,7 @@ public partial class CSharpCodeBuilder
     /// </summary>
     /// <param name="summaryLines">The summary lines to include in the documentation.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <remarks>If <paramref name="summaryLines"/> is <see langword="null"/>, empty, or every element is <see langword="null"/> or empty, the method returns without appending anything.</remarks>
+    /// <remarks>If <paramref name="summaryLines"/> is <see langword="null"/>, empty, or every element is <see langword="null"/> or empty, the method returns without appending anything. XML escaping is the responsibility of the caller.</remarks>
     public CSharpCodeBuilder AppendXmlDocSummary(IEnumerable<string>? summaryLines) =>
         AppendDocLines(summaryLines, "/// <summary>", "/// </summary>");
 
@@ -63,7 +63,7 @@ public partial class CSharpCodeBuilder
     /// <param name="paramName">The name of the parameter.</param>
     /// <param name="description">The description of the parameter.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <remarks>If the parameter name or description is null or empty, the method returns without appending anything.</remarks>
+    /// <remarks>If the parameter name or description is null or empty, the method returns without appending anything. XML escaping is the responsibility of the caller.</remarks>
     public CSharpCodeBuilder AppendXmlDocParam(string? paramName, string? description)
     {
         if (string.IsNullOrEmpty(paramName) || string.IsNullOrEmpty(description))
@@ -84,7 +84,7 @@ public partial class CSharpCodeBuilder
     /// </summary>
     /// <param name="parameters">A collection of parameter name and description pairs.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <remarks>If the parameters collection is null or empty, the method returns without appending anything.</remarks>
+    /// <remarks>If the parameters collection is null or empty, the method returns without appending anything. XML escaping is the responsibility of the caller.</remarks>
     public CSharpCodeBuilder AppendXmlDocParams(IEnumerable<(string Name, string Description)>? parameters) =>
         AppendDocPairs(parameters, static (builder, name, description) => builder.AppendXmlDocParam(name, description));
 
@@ -93,7 +93,7 @@ public partial class CSharpCodeBuilder
     /// </summary>
     /// <param name="description">The description of the return value.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <remarks>If the description is null or empty, the method returns without appending anything.</remarks>
+    /// <remarks>If the description is null or empty, the method returns without appending anything. XML escaping is the responsibility of the caller.</remarks>
     public CSharpCodeBuilder AppendXmlDocReturns(string? description)
     {
         if (string.IsNullOrEmpty(description))
@@ -109,7 +109,7 @@ public partial class CSharpCodeBuilder
     /// </summary>
     /// <param name="remarks">The remarks text to include in the documentation.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <remarks>If the remarks text is null or empty, the method returns without appending anything.</remarks>
+    /// <remarks>If the remarks text is null or empty, the method returns without appending anything. XML escaping is the responsibility of the caller.</remarks>
     public CSharpCodeBuilder AppendXmlDocRemarks(string? remarks)
     {
         if (string.IsNullOrEmpty(remarks))
@@ -130,7 +130,7 @@ public partial class CSharpCodeBuilder
     /// </summary>
     /// <param name="remarksLines">The remarks lines to include in the documentation.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <remarks>If <paramref name="remarksLines"/> is <see langword="null"/>, empty, or every element is <see langword="null"/> or empty, the method returns without appending anything.</remarks>
+    /// <remarks>If <paramref name="remarksLines"/> is <see langword="null"/>, empty, or every element is <see langword="null"/> or empty, the method returns without appending anything. XML escaping is the responsibility of the caller.</remarks>
     public CSharpCodeBuilder AppendXmlDocRemarks(IEnumerable<string>? remarksLines) =>
         AppendDocLines(remarksLines, "/// <remarks>", "/// </remarks>");
 
@@ -140,7 +140,7 @@ public partial class CSharpCodeBuilder
     /// <param name="exceptionType">The type of exception that can be thrown.</param>
     /// <param name="description">The description of when the exception is thrown.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <remarks>If the exception type or description is null or empty, the method returns without appending anything.</remarks>
+    /// <remarks>If the exception type or description is null or empty, the method returns without appending anything. XML escaping is the responsibility of the caller.</remarks>
     public CSharpCodeBuilder AppendXmlDocException(string? exceptionType, string? description)
     {
         if (string.IsNullOrEmpty(exceptionType) || string.IsNullOrEmpty(description))
@@ -162,7 +162,7 @@ public partial class CSharpCodeBuilder
     /// <param name="description">The description of when the exception is thrown.</param>
     /// <typeparam name="TException">The type of exception that can be thrown. Must be a subclass of <see cref="Exception"/>.</typeparam>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <remarks>If the exception type or description is null or empty, the method returns without appending anything.</remarks>
+    /// <remarks>If the exception type or description is null or empty, the method returns without appending anything. XML escaping is the responsibility of the caller.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendXmlDocException<TException>(string? description)
         where TException : Exception => AppendXmlDocException(typeof(TException).Name, description);
@@ -172,7 +172,7 @@ public partial class CSharpCodeBuilder
     /// </summary>
     /// <param name="exceptions">A collection of exception type and description pairs.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <remarks>If the exceptions collection is null or empty, the method returns without appending anything.</remarks>
+    /// <remarks>If the exceptions collection is null or empty, the method returns without appending anything. XML escaping is the responsibility of the caller.</remarks>
     public CSharpCodeBuilder AppendXmlDocExceptions(IEnumerable<(string Type, string Description)>? exceptions) =>
         AppendDocPairs(exceptions, static (builder, type, description) =>
             builder.AppendXmlDocException(type, description)
@@ -183,7 +183,7 @@ public partial class CSharpCodeBuilder
     /// </summary>
     /// <param name="example">The example text or code to include in the documentation.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <remarks>If the example is null or empty, the method returns without appending anything.</remarks>
+    /// <remarks>If the example is null or empty, the method returns without appending anything. XML escaping is the responsibility of the caller.</remarks>
     public CSharpCodeBuilder AppendXmlDocExample(string? example)
     {
         if (string.IsNullOrEmpty(example))
@@ -204,7 +204,7 @@ public partial class CSharpCodeBuilder
     /// </summary>
     /// <param name="exampleLines">The example lines to include in the documentation.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <remarks>If <paramref name="exampleLines"/> is <see langword="null"/>, empty, or every element is <see langword="null"/> or empty, the method returns without appending anything.</remarks>
+    /// <remarks>If <paramref name="exampleLines"/> is <see langword="null"/>, empty, or every element is <see langword="null"/> or empty, the method returns without appending anything. XML escaping is the responsibility of the caller.</remarks>
     public CSharpCodeBuilder AppendXmlDocExample(IEnumerable<string>? exampleLines) =>
         AppendDocLines(exampleLines, "/// <example>", "/// </example>");
 
@@ -214,7 +214,7 @@ public partial class CSharpCodeBuilder
     /// <param name="cref">The cross-reference to another member or type.</param>
     /// <param name="isHref">If set to <see langword="true"/>, uses 'href' instead of 'cref' for external links.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <remarks>If the cref is null or empty, the method returns without appending anything.</remarks>
+    /// <remarks>If the cref is null or empty, the method returns without appending anything. XML escaping is the responsibility of the caller.</remarks>
     public CSharpCodeBuilder AppendXmlDocSee(string? cref, bool isHref = false)
     {
         if (string.IsNullOrEmpty(cref))
@@ -236,7 +236,7 @@ public partial class CSharpCodeBuilder
     /// <param name="cref">The cross-reference to another member or type.</param>
     /// <param name="isHref">If set to <see langword="true"/>, uses 'href' instead of 'cref' for external links.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <remarks>If the cref is null or empty, the method returns without appending anything.</remarks>
+    /// <remarks>If the cref is null or empty, the method returns without appending anything. XML escaping is the responsibility of the caller.</remarks>
     public CSharpCodeBuilder AppendXmlDocSeeAlso(string? cref, bool isHref = false)
     {
         if (string.IsNullOrEmpty(cref))
@@ -257,7 +257,7 @@ public partial class CSharpCodeBuilder
     /// </summary>
     /// <param name="description">The description of the property value.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <remarks>If the description is null or empty, the method returns without appending anything.</remarks>
+    /// <remarks>If the description is null or empty, the method returns without appending anything. XML escaping is the responsibility of the caller.</remarks>
     public CSharpCodeBuilder AppendXmlDocValue(string? description)
     {
         if (string.IsNullOrEmpty(description))
@@ -274,7 +274,7 @@ public partial class CSharpCodeBuilder
     /// <param name="paramName">The name of the type parameter.</param>
     /// <param name="description">The description of the type parameter.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <remarks>If the parameter name or description is null or empty, the method returns without appending anything.</remarks>
+    /// <remarks>If the parameter name or description is null or empty, the method returns without appending anything. XML escaping is the responsibility of the caller.</remarks>
     public CSharpCodeBuilder AppendXmlDocTypeParam(string? paramName, string? description)
     {
         if (string.IsNullOrEmpty(paramName) || string.IsNullOrEmpty(description))
@@ -295,7 +295,7 @@ public partial class CSharpCodeBuilder
     /// </summary>
     /// <param name="typeParameters">A collection of type parameter name and description pairs.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <remarks>If the type parameters collection is null or empty, the method returns without appending anything.</remarks>
+    /// <remarks>If the type parameters collection is null or empty, the method returns without appending anything. XML escaping is the responsibility of the caller.</remarks>
     public CSharpCodeBuilder AppendXmlDocTypeParams(IEnumerable<(string, string)>? typeParameters) =>
         AppendDocPairs(typeParameters, static (builder, name, description) =>
             builder.AppendXmlDocTypeParam(name, description)
@@ -306,7 +306,7 @@ public partial class CSharpCodeBuilder
     /// </summary>
     /// <param name="cref">Optional cross-reference to specify which member to inherit documentation from.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <remarks>If no cref is provided, inherits documentation from the base or interface member.</remarks>
+    /// <remarks>If no cref is provided, inherits documentation from the base or interface member. XML escaping is the responsibility of the caller.</remarks>
     public CSharpCodeBuilder AppendXmlDocInheritDoc(string? cref = null) =>
         string.IsNullOrEmpty(cref)
             ? EnsureNewLineForXmlDoc().AppendLine("/// <inheritdoc />")
@@ -319,7 +319,7 @@ public partial class CSharpCodeBuilder
     /// <param name="content">The content of the XML element.</param>
     /// <param name="attributes">Optional attributes for the XML element.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <remarks>If the element name is null or empty, the method returns without appending anything.</remarks>
+    /// <remarks>If the element name is null or empty, the method returns without appending anything. XML escaping is the responsibility of the caller.</remarks>
     public CSharpCodeBuilder AppendXmlDocCustomElement(
         string? elementName,
         string? content = null,

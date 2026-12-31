@@ -165,6 +165,7 @@ public partial class CSharpCodeBuilder
     /// <param name="value">The integer to append.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
     /// <remarks>The decimal digits are written independent of the culture; see <see cref="Append(int)"/>.</remarks>
+    [OverloadResolutionPriority(-1)] // A value with conversions to string and int binds to string.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendIf(bool condition, int value) => condition ? Append(value) : this;
 
@@ -175,6 +176,7 @@ public partial class CSharpCodeBuilder
     /// <param name="value">The integer to append.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
     /// <remarks>The decimal digits are written independent of the culture; see <see cref="Append(long)"/>.</remarks>
+    [OverloadResolutionPriority(-1)] // A value with conversions to string and int binds to string.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CSharpCodeBuilder AppendIf(bool condition, long value) => condition ? Append(value) : this;
 }

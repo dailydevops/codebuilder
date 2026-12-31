@@ -1,4 +1,11 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>dailydevops/.github:dotnet"]
+  "extends": ["github>dailydevops/.github:dotnet"],
+  "packageRules": [
+    {
+      "description": "System.Memory above 4.5.5 breaks source generators on .NET Framework compilers before Roslyn 5, see issue #696.",
+      "matchPackageNames": ["System.Memory"],
+      "allowedVersions": "<=4.5.5"
+    }
+  ]
 }

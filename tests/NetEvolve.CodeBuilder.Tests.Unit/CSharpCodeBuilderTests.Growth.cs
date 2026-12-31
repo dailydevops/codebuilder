@@ -120,13 +120,18 @@ public partial class CSharpCodeBuilderTests
         }
     }
 
-    // Every growth rents one array. The pool raises the event on the thread that rents.
+    // Every growth rents one array. The pool raises the events on the thread that rents or returns.
     private sealed class RentListener : EventListener
     {
         [ThreadStatic]
         private static int _count;
 
+        [ThreadStatic]
+        private static int _returnCount;
+
         public static int Count => _count;
+
+        public static int ReturnCount => _returnCount;
 
         protected override void OnEventSourceCreated(EventSource eventSource)
         {
@@ -138,6 +143,11 @@ public partial class CSharpCodeBuilderTests
 
         protected override void OnEventWritten(EventWrittenEventArgs eventData)
         {
+            if (eventData.EventId == 3) // BufferReturned
+            {
+                _returnCount++;
+            }
+
             if (eventData.EventId == 1) // BufferRented
             {
                 _count++;

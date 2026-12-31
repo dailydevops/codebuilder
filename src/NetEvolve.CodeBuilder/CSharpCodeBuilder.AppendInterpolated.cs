@@ -10,6 +10,8 @@ public partial class CSharpCodeBuilder
     /// </summary>
     /// <param name="handler">The interpolated string handler built by the compiler.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
+    /// <remarks>The parts are written while the string is evaluated. If a value throws an exception, the parts before it
+    /// remain in the builder.</remarks>
     /// <example>
     /// <code>
     /// builder.AppendInterpolated($"public {typeName} {memberName}");
@@ -26,6 +28,8 @@ public partial class CSharpCodeBuilder
     /// </summary>
     /// <param name="handler">The interpolated string handler built by the compiler.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
+    /// <remarks>The parts are written while the string is evaluated. If a value throws an exception, the parts before it
+    /// remain in the builder, and no line terminator is written.</remarks>
     /// <example>
     /// <code>
     /// builder.AppendLineInterpolated($"public class {className}");

@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 
 public partial class CSharpCodeBuilderTests
 {
+#if !TESTS_NETSTANDARD_BUILD // netstandard2.0 has no ISpanFormattable: these values are formatted as strings.
     [Test]
     public async Task AppendInterpolated_SpanFormattable_Should_NotAllocate()
     {
@@ -17,6 +18,7 @@ public partial class CSharpCodeBuilderTests
         );
         _ = await Assert.That(allocated).IsEqualTo(0L);
     }
+#endif
 
     [Test]
     public async Task AppendInterpolated_IntegersAndAlignedStrings_Should_NotAllocate()
@@ -32,6 +34,7 @@ public partial class CSharpCodeBuilderTests
         _ = await Assert.That(allocated).IsEqualTo(0L);
     }
 
+#if !TESTS_NETSTANDARD_BUILD
     [Test]
     public async Task AppendInterpolated_NullableValues_Should_NotAllocate()
     {
@@ -48,6 +51,7 @@ public partial class CSharpCodeBuilderTests
         );
         _ = await Assert.That(allocated).IsEqualTo(0L);
     }
+#endif
 
     [Test]
     [Arguments(false)]

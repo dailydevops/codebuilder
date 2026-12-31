@@ -11,6 +11,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" />
+    <PackageReference Include="System.Memory" Condition=" '$(TargetFramework)' == 'net48' " />
   </ItemGroup>
   <ItemGroup Condition=" '$(CodeBuilderVersion)' == '' ">
     <ProjectReference Include="..\..\src\NetEvolve.CodeBuilder\NetEvolve.CodeBuilder.csproj" />

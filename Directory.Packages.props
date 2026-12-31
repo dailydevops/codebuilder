@@ -20,7 +20,8 @@
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
     <PackageVersion Include="NetEvolve.Extensions.TUnit" Version="4.0.28" />
-    <PackageVersion Include="System.Memory" Version="4.6.3" />
+    <!-- Do not raise: above 4.5.5 source generators on .NET Framework compilers before Roslyn 5 produce no code (#696). -->
+    <PackageVersion Include="System.Memory" Version="4.5.5" />
     <PackageVersion Include="TUnit" Version="1.96.0" />
     <PackageVersion Include="Verify.ParametersHashing" Version="1.0.0" />
     <PackageVersion Include="Verify.TUnit" Version="33.9.4" />
