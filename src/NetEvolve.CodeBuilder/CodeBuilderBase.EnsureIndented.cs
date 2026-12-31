@@ -43,10 +43,11 @@ public partial class CodeBuilderBase
     /// Records whether the builder ends with a line break, so that the next append is indented.
     /// </summary>
     /// <remarks>
+    /// Only valid directly after at least one character has been written.
     /// For text in a span or a <see cref="System.Text.StringBuilder"/>. On .NET Framework, reading the last character of a span
     /// again is slower than reading it from the buffer.
     /// </remarks>
-    private protected void TrackLineBreak() => _isNewline = _length == 0 || _buffer[_length - 1] is '\r' or '\n';
+    private protected void TrackLineBreak() => _isNewline = _buffer[_length - 1] is '\r' or '\n';
 
     /// <summary>
     /// Records whether the appended text ends with a line break, so that the next append is indented.

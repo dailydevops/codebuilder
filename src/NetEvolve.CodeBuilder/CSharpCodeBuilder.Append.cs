@@ -26,14 +26,7 @@ public partial class CSharpCodeBuilder
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="repeatCount"/> is less than zero.</exception>
     public CSharpCodeBuilder Append(char value, int repeatCount)
     {
-#if NET8_0_OR_GREATER
-        ArgumentOutOfRangeException.ThrowIfNegative(repeatCount);
-#else
-        if (repeatCount < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(repeatCount));
-        }
-#endif
+        ThrowIfNegative(repeatCount, nameof(repeatCount));
 
         if (repeatCount == 0)
         {

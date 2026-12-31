@@ -189,7 +189,7 @@ public ref struct CSharpInterpolatedStringHandler
         }
 
         EnsureIndented();
-        _owner.HandlerRawAppend(value);
+        _owner.HandlerRawAppend(value!); // netstandard2.0 has no nullable annotation on IsNullOrEmpty
     }
 
     /// <summary>Appends an integer from the interpolated string.</summary>

@@ -39,13 +39,11 @@ public partial class CSharpCodeBuilder
 
     internal void HandlerEnsureIndented() => EnsureIndented();
 
-    internal void HandlerRawAppend(string? value)
+    // The value must not be empty.
+    internal void HandlerRawAppend(string value)
     {
-        if (value is not null && value.Length != 0)
-        {
-            AppendChars(value);
-            TrackLineBreak(value[value.Length - 1]);
-        }
+        AppendChars(value);
+        TrackLineBreak(value[value.Length - 1]);
     }
 
     // The handler has already written the indentation; a line break within the interpolated string must not add another one.
@@ -61,12 +59,10 @@ public partial class CSharpCodeBuilder
         AppendRepeated(value, repeatCount);
     }
 
+    // The value must not be empty.
     internal void HandlerRawAppend(ReadOnlySpan<char> value)
     {
-        if (!value.IsEmpty)
-        {
-            AppendChars(value);
-            TrackLineBreak();
-        }
+        AppendChars(value);
+        TrackLineBreak();
     }
 }
