@@ -52,6 +52,48 @@ public partial class CSharpCodeBuilder
     }
 
     /// <summary>
+    /// Creates a scope like <see cref="Scope()"/>, but without a heap allocation.
+    /// </summary>
+    /// <returns>A <see cref="CSharpCodeBuilderScope"/> that appends the closing brace when disposed.</returns>
+    /// <remarks>
+    /// The output is identical to <see cref="Scope()"/>. The returned value is a <see langword="ref"/> struct and
+    /// requires C# 8 or later in a <see langword="using"/> statement. Use <see cref="Scope()"/> if the scope has to be stored
+    /// on the heap or has to live across an <see langword="await"/> or <see langword="yield"/>.
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// using (builder.EnterScope())
+    /// {
+    ///     builder.AppendLine("return true;");
+    /// }
+    /// </code>
+    /// </example>
+    public CSharpCodeBuilderScope EnterScope() => new CSharpCodeBuilderScope(this);
+
+    /// <summary>
+    /// Appends a line of text and creates a scope like <see cref="ScopeLine(string?)"/>, but without a heap allocation for the scope.
+    /// </summary>
+    /// <param name="value">The string value to append before creating the scope. Can be <see langword="null"/>.</param>
+    /// <returns>A <see cref="CSharpCodeBuilderScope"/> that appends the closing brace when disposed.</returns>
+    /// <remarks>
+    /// The output is identical to <see cref="ScopeLine(string?)"/>.
+    /// The restrictions described for <see cref="EnterScope"/> apply.
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// using (builder.EnterScopeLine("public class MyClass"))
+    /// {
+    ///     builder.AppendLine("public string Name { get; set; }");
+    /// }
+    /// </code>
+    /// </example>
+    public CSharpCodeBuilderScope EnterScopeLine(string? value)
+    {
+        _ = AppendLine(value);
+        return new CSharpCodeBuilderScope(this);
+    }
+
+    /// <summary>
     /// A disposable class that manages a brace-delimited, indented scope for a <see cref="CSharpCodeBuilder"/>.
     /// </summary>
     /// <remarks>
