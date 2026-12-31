@@ -112,6 +112,7 @@ public partial class CSharpCodeBuilderTests
         yield return () => ("Interpolated Strings", ReadmeSnippets.InterpolatedStrings);
         yield return () => ("Multi-Line Text", ReadmeSnippets.MultiLineText);
         yield return () => ("Conditional Code Generation", ReadmeSnippets.ConditionalCodeGeneration);
+        yield return () => ("Conditional Interpolated Strings", ReadmeSnippets.ConditionalInterpolatedStrings);
         yield return () => ("Format Support", ReadmeSnippets.FormatSupport);
         yield return () => ("XML Documentation Generation", ReadmeSnippets.XmlDocumentationGeneration);
         yield return () => ("Memory-Efficient Operations", ReadmeSnippets.MemoryEfficientOperations);
@@ -284,6 +285,18 @@ public partial class CSharpCodeBuilderTests
                 .Append("{")
                 .AppendLineIf(includeComments, "// Class implementation here")
                 .Append("}");
+
+            var code = builder.ToStringAndClear();
+            return code;
+        }
+
+        public static string ConditionalInterpolatedStrings()
+        {
+            var builder = new CSharpCodeBuilder();
+            var baseType = "IDisposable";
+            var isDerived = true;
+
+            builder.AppendInterpolated($"class MyClass").AppendInterpolatedIf(isDerived, $" : {baseType}").AppendLine();
 
             var code = builder.ToStringAndClear();
             return code;

@@ -64,13 +64,36 @@ public partial class CSharpCodeBuilderTests
         _ = await Assert.That(builder.ToString()).IsEqualTo("|outer x");
     }
 
+    [Test]
+    public async Task AppendLineFormat_CompositeFormat_Should_AppendLine()
+    {
+        var german = CultureInfo.GetCultureInfo("de-DE");
+        var one = CompositeFormat.Parse("{0:N1}");
+        var two = CompositeFormat.Parse("{0:N1}|{1}");
+        var three = CompositeFormat.Parse("{0:N1}|{1}|{2}");
+        object?[] args = [1.5, "b", 'c'];
+        var builder = new CSharpCodeBuilder { NewLine = "\n" };
+
+        // A null provider must not be taken for the format of AppendLineFormat(string, object, object).
+        _ = builder
+            .AppendLineFormat(null, CompositeFormat.Parse("{0}"), "a")
+            .AppendLineFormat(german, one, 1.5)
+            .AppendLineFormat(german, two, 1.5, "b")
+            .AppendLineFormat(german, three, 1.5, "b", 'c')
+            .AppendLineFormat(german, three, args);
+
+        _ = await Assert.That(builder.ToString()).IsEqualTo("a\n1,5\n1,5|b\n1,5|b|c\n1,5|b|c\n");
+    }
+
     // Without the priority, a null literal as format is ambiguous between string and CompositeFormat.
     [Test]
-    public async Task AppendFormat_StringOverloadsWithProvider_Should_HavePriority()
+    [Arguments(nameof(CSharpCodeBuilder.AppendFormat))]
+    [Arguments(nameof(CSharpCodeBuilder.AppendLineFormat))]
+    public async Task AppendFormat_StringOverloadsWithProvider_Should_HavePriority(string method)
     {
         var priorities = typeof(CSharpCodeBuilder)
             .GetMethods()
-            .Where(m => m.Name == nameof(CSharpCodeBuilder.AppendFormat))
+            .Where(m => m.Name == method)
             .Where(m =>
                 m.GetParameters() is [{ } first, { } second, ..]
                 && first.ParameterType == typeof(IFormatProvider)

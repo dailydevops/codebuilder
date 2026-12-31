@@ -9,7 +9,7 @@ using System.Runtime.CompilerServices;
 /// <remarks>
 /// This handler is instantiated by the compiler when an interpolated string is passed to
 /// <see cref="CSharpCodeBuilder.AppendLines(ref CSharpLinesInterpolatedStringHandler)"/> or
-/// <see cref="CSharpCodeBuilder.AppendText"/>.
+/// <see cref="CSharpCodeBuilder.AppendText(ref CSharpLinesInterpolatedStringHandler)"/>.
 /// It appends each literal and formatted part directly to the builder. Every line, also inside a value, starts with the
 /// current indentation; empty lines stay empty.
 /// </remarks>
@@ -53,10 +53,20 @@ public ref struct CSharpLinesInterpolatedStringHandler
         }
 
 #if NET6_0_OR_GREATER
-        FormatOnStack(value, alignment, format);
+        if (CSharpInterpolatedStringHandler.UsesStackBuffer(value))
+        {
+            FormatOnStack(value, alignment, format);
+            return;
+        }
 #else
-        AppendFormatted(CSharpInterpolatedStringHandler.ToText(value, format), alignment);
+        if (CSharpInterpolatedStringHandler.TryToInt64(value, format, out var number))
+        {
+            AppendPrimitive<T>(number, alignment);
+            return;
+        }
 #endif
+
+        AppendFormatted(CSharpInterpolatedStringHandler.ToText(value, format), alignment);
     }
 
 #if NET6_0_OR_GREATER
@@ -72,6 +82,42 @@ public ref struct CSharpLinesInterpolatedStringHandler
         }
 
         AppendFormatted(CSharpInterpolatedStringHandler.ToText(value, format), alignment);
+    }
+#else
+    private unsafe void AppendPrimitive<T>(long number, int alignment)
+    {
+        if (typeof(T) == typeof(bool))
+        {
+            AppendFormatted(number != 0 ? bool.TrueString : bool.FalseString, alignment);
+            return;
+        }
+
+        var isUnsigned = typeof(T) == typeof(ulong);
+        var padding =
+            alignment == 0 ? 0
+            : typeof(T) == typeof(char) ? Math.Abs(alignment) - 1
+            : Math.Abs(alignment) - CSharpCodeBuilder.HandlerIntegerLength(number, isUnsigned);
+        if (alignment > 0)
+        {
+            AppendPadding(padding);
+        }
+
+        if (typeof(T) == typeof(char))
+        {
+            // A line break character starts a new line, like in a string.
+            var letter = (char)number;
+            AppendFormatted(new ReadOnlySpan<char>(&letter, 1));
+        }
+        else
+        {
+            BeginText();
+            _owner.HandlerRawAppend(number, isUnsigned);
+        }
+
+        if (alignment < 0)
+        {
+            AppendPadding(padding);
+        }
     }
 #endif
 
@@ -205,6 +251,24 @@ public ref struct CSharpLinesInterpolatedStringHandler
         if (!value.IsEmpty)
         {
             _pendingCarriageReturn = _owner.HandlerAppendLines(value, _pendingCarriageReturn);
+        }
+    }
+
+    /// <summary>Appends a <see cref="ReadOnlySpan{T}"/> value with alignment from the interpolated string.</summary>
+    /// <param name="value">The span to append.</param>
+    /// <param name="alignment">Minimum width; negative values left-align.</param>
+    public void AppendFormatted(scoped ReadOnlySpan<char> value, int alignment)
+    {
+        var padding = Math.Abs(alignment) - value.Length;
+        if (alignment > 0)
+        {
+            AppendPadding(padding);
+        }
+
+        AppendFormatted(value);
+        if (alignment < 0)
+        {
+            AppendPadding(padding);
         }
     }
 }
