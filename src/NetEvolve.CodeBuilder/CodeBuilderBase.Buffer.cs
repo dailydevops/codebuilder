@@ -45,11 +45,7 @@ public partial class CodeBuilderBase
             Grow(count);
         }
 
-        if (count is < 2 or > 16)
-        {
-            Fill(_buffer, _length, count, value);
-        }
-        else
+        if (count is >= 2 and <= 16)
         {
             // Typical indentation: two characters at a time; the last pair may overlap the one before.
             var pair = value * 0x0001_0001U;
@@ -64,6 +60,14 @@ public partial class CodeBuilderBase
 
                 *(uint*)last = pair;
             }
+        }
+        else if (count == 1)
+        {
+            _buffer[_length] = value;
+        }
+        else
+        {
+            Fill(_buffer, _length, count, value);
         }
 
         _length += count;
