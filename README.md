@@ -22,6 +22,7 @@
 
 ### Conditional Code Generation
 - `AppendIf()` and `AppendLineIf()` for optional parts without `if` blocks
+- `AppendInterpolatedIf()` and `AppendLineInterpolatedIf()` for optional interpolated strings
 
 ### Culture-Aware Formatting
 - Invariant culture by default, so that the output does not depend on the machine
@@ -260,6 +261,28 @@ public class MyClass
 {
     // Class implementation here
 }
+```
+
+#### Conditional Interpolated Strings
+
+`AppendIf(condition, $"...")` builds the string before the condition is checked, and formats the values with the current culture. `AppendInterpolatedIf` and `AppendLineInterpolatedIf` evaluate the values only if the condition is `true`:
+
+```csharp
+var builder = new CSharpCodeBuilder();
+var baseType = "IDisposable";
+var isDerived = true;
+
+builder
+    .AppendInterpolated($"class MyClass")
+    .AppendInterpolatedIf(isDerived, $" : {baseType}")
+    .AppendLine();
+
+var code = builder.ToStringAndClear();
+```
+
+**Output:**
+```csharp
+class MyClass : IDisposable
 ```
 
 #### Format Support
@@ -528,6 +551,7 @@ Check the following when you upgrade from 1.3.0:
 | `AppendLine(ReadOnlySpan<char>, int, int)` | Appends subset of a read-only span followed by a line terminator |
 | `AppendLine(char*, int)` | Appends unsafe pointer characters followed by a line terminator |
 | `AppendLines(string)` | Appends a text with several lines, each with the current indentation, followed by a line terminator |
+| `AppendText(string)` | Like `AppendLines(string)`, but leaves the last line open |
 | `Insert(int, string)` | Inserts a string unchanged at the specified position, for example a header in front of the content |
 | `Clear()` | Removes all content and resets the indentation; the capacity is kept |
 | `EnsureCapacity(int)` | Ensures the builder has at least the specified capacity |
@@ -600,6 +624,8 @@ Check the following when you upgrade from 1.3.0:
 | `AppendLineFormat(IFormatProvider, string, object, object)` | Appends formatted string with two arguments and format provider followed by a line terminator |
 | `AppendLineFormat(IFormatProvider, string, object, object, object)` | Appends formatted string with three arguments and format provider followed by a line terminator |
 | `AppendLineFormat(IFormatProvider, string, params object[])` | Appends formatted string with format provider followed by a line terminator |
+| `AppendLineFormat<TArg0>(IFormatProvider, CompositeFormat, TArg0)` | .NET 8 and later: appends a parsed format followed by a line terminator; also with two and three arguments |
+| `AppendLineFormat(IFormatProvider, CompositeFormat, params object[])` | .NET 8 and later: appends a parsed format with multiple arguments followed by a line terminator |
 | `AppendLineFormat(FormattableString)` | Appends a formattable string followed by a line terminator |
 
 Overloads without an `IFormatProvider` use the invariant culture.
@@ -614,6 +640,8 @@ Available on all target frameworks, with C# 10 or later. Set `LangVersion` in pr
 | `AppendLineInterpolated($"...")` | Appends an interpolated string followed by a line terminator |
 | `AppendLines($"...")` | Appends an interpolated string with several lines, each with the current indentation, followed by a line terminator |
 | `AppendText($"...")` | Like `AppendLines($"...")`, but leaves the last line open |
+| `AppendInterpolatedIf(bool, $"...")` | Like `AppendInterpolated`, only if the condition is `true`; otherwise the values are not evaluated |
+| `AppendLineInterpolatedIf(bool, $"...")` | Like `AppendLineInterpolated`, only if the condition is `true` |
 
 Values are formatted with the invariant culture.
 

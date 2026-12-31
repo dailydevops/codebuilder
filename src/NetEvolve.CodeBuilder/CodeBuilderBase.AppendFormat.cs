@@ -251,7 +251,7 @@ public partial class CodeBuilderBase
         _length = end;
     }
 
-    private static int GetIntegerLength(long value)
+    private protected static int GetIntegerLength(long value)
     {
         var length = value < 0 ? 2 : 1;
         var magnitude = GetMagnitude(value);

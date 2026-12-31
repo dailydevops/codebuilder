@@ -29,6 +29,13 @@ public partial class CSharpCodeBuilder
     {
         ThrowIfNegative(repeatCount, nameof(repeatCount));
 
+        // '\n', '\r' and the control characters below them take the way that tracks a line break, so that the usual call
+        // pays one comparison only.
+        if (value <= '\r')
+        {
+            return AppendRepeatedControl(value, repeatCount);
+        }
+
         if (repeatCount == 0)
         {
             return this;
@@ -36,6 +43,18 @@ public partial class CSharpCodeBuilder
 
         EnsureIndented();
         AppendRepeated(value, repeatCount);
+        return this;
+    }
+
+    private CSharpCodeBuilder AppendRepeatedControl(char value, int repeatCount)
+    {
+        if (repeatCount != 0)
+        {
+            EnsureIndented();
+            AppendRepeated(value, repeatCount);
+            TrackLineBreak(value);
+        }
+
         return this;
     }
 
@@ -207,8 +226,9 @@ public partial class CSharpCodeBuilder
             return this;
         }
 
+        var span = value.Span; // Before EnsureIndented: a custom MemoryManager can throw
         EnsureIndented();
-        AppendChars(value.Span);
+        AppendChars(span);
         TrackLineBreak();
         return this;
     }
@@ -233,8 +253,9 @@ public partial class CSharpCodeBuilder
             return this;
         }
 
+        var span = slice.Span; // Before EnsureIndented: a custom MemoryManager can throw
         EnsureIndented();
-        AppendChars(slice.Span);
+        AppendChars(span);
         TrackLineBreak();
         return this;
     }
