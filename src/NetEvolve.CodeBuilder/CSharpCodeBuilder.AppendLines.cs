@@ -107,6 +107,10 @@ public partial class CSharpCodeBuilder
     // Both overloads return true if the text ends with '\r'. It is not written yet, because the next part can start
     // with '\n'. The value must not be empty.
 #pragma warning disable S6640 // Unsafe code is intentional: slicing a span is slow on .NET Framework
+#if !NET6_0_OR_GREATER
+    // .NET Framework would give every literal of a caller its own pinned local and copy of this code.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+#endif
     internal unsafe bool HandlerAppendLines(string value, bool pendingCarriageReturn)
     {
         fixed (char* source = value)

@@ -171,6 +171,30 @@ public partial class CSharpCodeBuilderTests
         }
     }
 
+    // These values are written directly into the buffer on .NET 8 and later.
+    [Test]
+    [Arguments("", "    7|1.5\n")]
+    [Arguments("a\n", "    a\n    7|1.5\n")]
+    [Arguments("a", "    a7|1.5\n")]
+    [Arguments("a\r", "    a\r7|1.5\n")]
+    public async Task AppendLines_PrimitiveValues_Should_Indent_Line_Once(string text, string expected)
+    {
+        uint number = 7;
+        var fraction = 1.5;
+
+        var builder = CreateLinesBuilder().AppendLines($"{text}{number}|{fraction}");
+
+        _ = await Assert.That(builder.ToString()).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task AppendLines_LineBreakCharacters_Should_Still_Separate_Lines()
+    {
+        var builder = CreateLinesBuilder().AppendLines($"a{'\n'}b{new DateTime(2026, 1, 2):'\n'yyyy}");
+
+        _ = await Assert.That(builder.ToString()).IsEqualTo("    a\n    b\n    2026\n");
+    }
+
     [Test]
     public async Task AppendLines_InterpolatedValues_Should_Use_Format_And_InvariantCulture()
     {

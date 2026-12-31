@@ -53,6 +53,24 @@ public ref struct CSharpLinesInterpolatedStringHandler
         }
 
 #if NET6_0_OR_GREATER
+        // Written directly into the buffer. Without a format, these values are never empty and have no line break;
+        // char can be a line break.
+        if (
+            alignment == 0
+            && typeof(T).IsValueType
+            && typeof(T) != typeof(char)
+            && CSharpInterpolatedStringHandler.DirectFormat<T>.IsSupported
+            && string.IsNullOrEmpty(format)
+        )
+        {
+            BeginText();
+            var indentEnsured = true;
+            if (_owner.HandlerTryFormat(value, null, ref indentEnsured))
+            {
+                return;
+            }
+        }
+
         if (CSharpInterpolatedStringHandler.UsesStackBuffer(value))
         {
             FormatOnStack(value, alignment, format);

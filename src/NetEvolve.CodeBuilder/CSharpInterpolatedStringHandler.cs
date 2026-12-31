@@ -125,7 +125,7 @@ public ref struct CSharpInterpolatedStringHandler
 #if NET6_0_OR_GREATER
     // Only these types may write directly into the buffer of the builder: their TryFormat never runs foreign code. Any
     // other type could use the same builder while it formats, and so return the array to the pool that it writes to.
-    private static class DirectFormat<T>
+    internal static class DirectFormat<T>
     {
         // Evaluated once per type; the JIT compiler treats the value as a constant in optimized code.
         internal static readonly bool IsSupported =
@@ -314,6 +314,10 @@ public ref struct CSharpInterpolatedStringHandler
         EnsureIndented();
         _owner.HandlerRawAppend(value!); // netstandard2.0 has no nullable annotation on IsNullOrEmpty
     }
+
+    /// <summary>Appends a string from the interpolated string; <see langword="null"/> appends nothing.</summary>
+    /// <param name="value">The string to append.</param>
+    public void AppendFormatted(string? value) => AppendLiteral(value);
 
     /// <summary>Appends an integer from the interpolated string.</summary>
     /// <param name="value">The integer to append.</param>
