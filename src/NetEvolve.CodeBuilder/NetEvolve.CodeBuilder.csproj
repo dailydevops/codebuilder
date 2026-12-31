@@ -2,6 +2,11 @@
   <PropertyGroup>
     <TargetFrameworks>$(_ProjectTargetFrameworks)</TargetFrameworks>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Package validation: pack fails if a public member of the released version is gone. -->
+    <EnablePackageValidation>true</EnablePackageValidation>
+    <PackageValidationBaselineVersion>1.3.0</PackageValidationBaselineVersion>
+    <!-- Without a version (local build) the assembly is 1.0.0.0, lower than the baseline; CI always passes one. -->
+    <NoWarn Condition=" '$(Version)' == '' ">$(NoWarn);CP0003</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <!-- NetEvolve.Defaults covers the other test projects. -->
