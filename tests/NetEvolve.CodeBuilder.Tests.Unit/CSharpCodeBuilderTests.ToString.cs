@@ -119,4 +119,53 @@ public partial class CSharpCodeBuilderTests
 
         _ = await Assert.That(exception!.ParamName).IsEqualTo(parameterName);
     }
+
+    [Test]
+    [Arguments(5, "Hello")]
+    [Arguments(7, "Hello##")]
+    public async Task CopyTo_Should_Copy_Content_And_Keep_Rest_And_Builder(int size, string expected)
+    {
+        var builder = new CSharpCodeBuilder(100).Append("Hello");
+        var destination = new string('#', size).ToCharArray();
+
+        builder.CopyTo(destination);
+
+        _ = await Assert.That(new string(destination)).IsEqualTo(expected);
+        _ = await Assert.That(builder.ToString()).IsEqualTo("Hello");
+    }
+
+    [Test]
+    public async Task CopyTo_WithoutContent_Should_Write_Nothing()
+    {
+        var destination = new[] { '#' };
+        var builder = new CSharpCodeBuilder();
+
+        builder.CopyTo(destination);
+        builder.CopyTo([]);
+        _ = builder.Append("Hello").ToStringAndClear();
+        builder.CopyTo(destination);
+
+        _ = await Assert.That(destination[0]).IsEqualTo('#');
+    }
+
+    [Test]
+    public async Task CopyTo_WithNull_Should_Throw()
+    {
+        var exception = Assert.Throws<ArgumentNullException>(() => new CSharpCodeBuilder().CopyTo(null!));
+
+        _ = await Assert.That(exception!.ParamName).IsEqualTo("destination");
+    }
+
+    [Test]
+    public async Task CopyTo_WithTooSmallArray_Should_Throw_And_Write_Nothing()
+    {
+        var builder = new CSharpCodeBuilder().Append("Hello");
+        var destination = "####".ToCharArray();
+
+        var exception = Assert.Throws<ArgumentException>(() => builder.CopyTo(destination));
+
+        _ = await Assert.That(exception!.ParamName).IsEqualTo("destination");
+        _ = await Assert.That(new string(destination)).IsEqualTo("####");
+        _ = await Assert.That(builder.ToString()).IsEqualTo("Hello");
+    }
 }
