@@ -118,21 +118,7 @@ public partial class CSharpCodeBuilder
     public CSharpCodeBuilder Append(long value)
     {
         Span<char> buffer = stackalloc char[20]; // Length of long.MinValue
-        var position = buffer.Length;
-        var remaining = unchecked((ulong)(value < 0 ? -value : value)); // Also correct for long.MinValue
-
-        do
-        {
-            var quotient = remaining / 10;
-            buffer[--position] = (char)('0' + (int)(remaining - (quotient * 10)));
-            remaining = quotient;
-        } while (remaining != 0);
-
-        if (value < 0)
-        {
-            buffer[--position] = '-';
-        }
-
+        var position = WriteInteger(buffer, value);
         EnsureIndented();
         AppendChars(buffer.Slice(position));
         return this;
