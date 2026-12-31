@@ -34,4 +34,29 @@ public partial class CodeBuilderBase
 
         return new string(_buffer, startIndex, length);
     }
+
+    /// <summary>
+    /// Copies the content to the beginning of <paramref name="destination"/> without creating a string.
+    /// </summary>
+    /// <param name="destination">The array that receives the content. It may be longer than <see cref="Length"/>.</param>
+    /// <remarks>
+    /// The content of the builder is not changed. Characters of <paramref name="destination"/> after the first
+    /// <see cref="Length"/> ones are not changed either.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException">
+    /// Thrown when <paramref name="destination"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    /// Thrown when <paramref name="destination"/> is shorter than <see cref="Length"/>. Nothing is copied.
+    /// </exception>
+    public void CopyTo(char[] destination)
+    {
+        var length = (destination ?? throw new ArgumentNullException(nameof(destination))).Length;
+        if (length < _length)
+        {
+            throw new ArgumentException("The array is too small for the content.", nameof(destination));
+        }
+
+        Array.Copy(_buffer, destination, _length);
+    }
 }
