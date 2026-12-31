@@ -53,10 +53,20 @@ public ref struct CSharpLinesInterpolatedStringHandler
         }
 
 #if NET6_0_OR_GREATER
-        FormatOnStack(value, alignment, format);
+        if (CSharpInterpolatedStringHandler.UsesStackBuffer(value))
+        {
+            FormatOnStack(value, alignment, format);
+            return;
+        }
 #else
-        AppendFormatted(CSharpInterpolatedStringHandler.ToText(value, format), alignment);
+        if (CSharpInterpolatedStringHandler.TryToInt64(value, format, out var number))
+        {
+            AppendPrimitive<T>(number, alignment);
+            return;
+        }
 #endif
+
+        AppendFormatted(CSharpInterpolatedStringHandler.ToText(value, format), alignment);
     }
 
 #if NET6_0_OR_GREATER
@@ -72,6 +82,42 @@ public ref struct CSharpLinesInterpolatedStringHandler
         }
 
         AppendFormatted(CSharpInterpolatedStringHandler.ToText(value, format), alignment);
+    }
+#else
+    private unsafe void AppendPrimitive<T>(long number, int alignment)
+    {
+        if (typeof(T) == typeof(bool))
+        {
+            AppendFormatted(number != 0 ? bool.TrueString : bool.FalseString, alignment);
+            return;
+        }
+
+        var isUnsigned = typeof(T) == typeof(ulong);
+        var padding =
+            alignment == 0 ? 0
+            : typeof(T) == typeof(char) ? Math.Abs(alignment) - 1
+            : Math.Abs(alignment) - CSharpCodeBuilder.HandlerIntegerLength(number, isUnsigned);
+        if (alignment > 0)
+        {
+            AppendPadding(padding);
+        }
+
+        if (typeof(T) == typeof(char))
+        {
+            // A line break character starts a new line, like in a string.
+            var letter = (char)number;
+            AppendFormatted(new ReadOnlySpan<char>(&letter, 1));
+        }
+        else
+        {
+            BeginText();
+            _owner.HandlerRawAppend(number, isUnsigned);
+        }
+
+        if (alignment < 0)
+        {
+            AppendPadding(padding);
+        }
     }
 #endif
 
