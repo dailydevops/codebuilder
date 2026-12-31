@@ -1,0 +1,11 @@
+<Project>
+  <Import Project="..\Directory.Packages.props" />
+  <PropertyGroup>
+    <!-- Otherwise NetEvolve.Defaults takes this folder for the repository root and writes its configuration files here. -->
+    <DisableSupportAdditionalFiles>true</DisableSupportAdditionalFiles>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- SourceLink and the 1.3.0 baseline need 4.6.3 on net48; nothing here is packed, the library stays on 4.5.5 (#696). -->
+    <PackageVersion Update="System.Memory" Version="4.6.3" />
+  </ItemGroup>
+</Project>
