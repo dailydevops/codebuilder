@@ -664,15 +664,8 @@ public partial class CSharpCodeBuilderTests
     {
         var builder = new CSharpCodeBuilder(1 << 20);
         var arg = "x";
-        _ = builder.AppendFormat("{0}", arg);
-        var before = GC.GetAllocatedBytesForCurrentThread();
 
-        for (var i = 0; i < 100; i++)
-        {
-            _ = builder.AppendFormat("{0}", arg);
-        }
-
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        var allocated = MeasureAllocatedBytes(() => builder.AppendFormat("{0}", arg));
         _ = await Assert.That(allocated).IsEqualTo(0L);
     }
 
@@ -681,15 +674,8 @@ public partial class CSharpCodeBuilderTests
     {
         var builder = new CSharpCodeBuilder(1 << 20);
         var arg = "x";
-        _ = builder.AppendLineFormat("{0}", arg);
-        var before = GC.GetAllocatedBytesForCurrentThread();
 
-        for (var i = 0; i < 100; i++)
-        {
-            _ = builder.AppendLineFormat("{0}", arg);
-        }
-
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        var allocated = MeasureAllocatedBytes(() => builder.AppendLineFormat("{0}", arg));
         _ = await Assert.That(allocated).IsEqualTo(0L);
     }
 
@@ -699,15 +685,8 @@ public partial class CSharpCodeBuilderTests
         var builder = new CSharpCodeBuilder(1 << 20);
         var text = "x";
         FormattableString formattable = $"value: {text}";
-        _ = builder.AppendFormat(formattable);
-        var before = GC.GetAllocatedBytesForCurrentThread();
 
-        for (var i = 0; i < 100; i++)
-        {
-            _ = builder.AppendFormat(formattable);
-        }
-
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        var allocated = MeasureAllocatedBytes(() => builder.AppendFormat(formattable));
         _ = await Assert.That(allocated).IsEqualTo(0L);
     }
 }

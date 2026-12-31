@@ -108,19 +108,14 @@ public partial class CSharpCodeBuilderTests
     public async Task EnterScope_Using_Should_NotAllocate()
     {
         var builder = new CSharpCodeBuilder(1 << 16);
-        using (builder.EnterScopeLine("class A")) { }
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
-
-        for (var i = 0; i < 100; i++)
+        var allocated = MeasureAllocatedBytes(() =>
         {
             using (builder.EnterScopeLine("class A"))
             {
                 using (builder.EnterScope()) { }
             }
-        }
-
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        });
         _ = await Assert.That(allocated).IsEqualTo(0L);
     }
 }

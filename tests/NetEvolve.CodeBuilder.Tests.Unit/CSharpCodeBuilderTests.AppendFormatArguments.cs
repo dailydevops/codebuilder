@@ -88,15 +88,8 @@ public partial class CSharpCodeBuilderTests
         foreach (var call in calls)
         {
             var builder = new CSharpCodeBuilder(1 << 16);
-            call(builder);
-            var before = GC.GetAllocatedBytesForCurrentThread();
 
-            for (var i = 0; i < 100; i++)
-            {
-                call(builder);
-            }
-
-            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            var allocated = MeasureAllocatedBytes(() => call(builder));
             _ = await Assert.That(allocated).IsEqualTo(0L);
         }
     }
