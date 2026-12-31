@@ -6,7 +6,9 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 
 // Unsafe code is intentional: netstandard2.0 has no fast copy between a string and an array.
-// Every copy is preceded by a check that the target range lies within the buffer.
+// Every copy is preceded by a check that the target range lies within the buffer. The check and the copy use the same
+// local array and length, and the check compares signed values. A builder that is used by several threads at once, which
+// is not supported, therefore cannot make these copies write outside an array.
 #pragma warning disable S6640
 public partial class CodeBuilderBase
 {
@@ -43,18 +45,22 @@ public partial class CodeBuilderBase
 
     private protected unsafe void AppendRepeated(char value, int count)
     {
-        if ((uint)count > (uint)(_buffer.Length - _length))
+        var buffer = _buffer;
+        var length = _length;
+        // A negative count, which only a shared builder can produce here, ends in Fill, which rejects it.
+        if (count > buffer.Length - length)
         {
-            Grow(count);
+            GrowAndRepeat(value, count);
+            return;
         }
 
         if (count is >= 2 and <= 16)
         {
             // Typical indentation: two characters at a time; the last pair may overlap the one before.
             var pair = value * 0x0001_0001U;
-            fixed (char* buffer = _buffer)
+            fixed (char* start = buffer)
             {
-                var target = buffer + _length;
+                var target = start + length;
                 var last = target + count - 2;
                 for (; target < last; target += 2)
                 {
@@ -66,14 +72,23 @@ public partial class CodeBuilderBase
         }
         else if (count == 1)
         {
-            _buffer[_length] = value;
+            buffer[length] = value;
         }
         else
         {
-            Fill(_buffer, _length, count, value);
+            Fill(buffer, length, count, value);
         }
 
-        _length += count;
+        _length = length + count;
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void GrowAndRepeat(char value, int count)
+    {
+        Grow(count);
+        var length = _length;
+        Fill(_buffer, length, count, value);
+        _length = length + count;
     }
 
     // Separate method: .NET Framework clears the memory of a span local on every call of the method that contains it.
@@ -103,18 +118,23 @@ public partial class CodeBuilderBase
     private protected unsafe void AppendChars(string value)
     {
         var count = value.Length;
-        if (count > _buffer.Length - _length)
-        {
-            Grow(count);
-        }
-
+        var buffer = _buffer;
+        var length = _length;
         fixed (char* source = value)
-        fixed (char* buffer = _buffer)
         {
-            Copy(source, buffer + _length, count);
+            if (count > buffer.Length - length)
+            {
+                GrowAndAppend(source, count);
+                return;
+            }
+
+            fixed (char* target = buffer)
+            {
+                Copy(source, target + length, count);
+            }
         }
 
-        _length += count;
+        _length = length + count;
     }
 
     private protected unsafe void AppendChars(ReadOnlySpan<char> value)
@@ -134,7 +154,7 @@ public partial class CodeBuilderBase
     {
         var buffer = _buffer;
         var length = _length;
-        if ((uint)count > (uint)(buffer.Length - length))
+        if (count > buffer.Length - length)
         {
             GrowAndAppend(source, count);
             return;
@@ -355,13 +375,16 @@ public partial class CodeBuilderBase
     private unsafe void GrowAndAppend(char* source, int count)
     {
         var buffer = RentCopy(GetCapacityFor(count));
+        var length = _length;
+        // Only fails for a shared builder, whose length may have changed since the capacity was computed.
+        ThrowIfInvalidRange(buffer.Length, length, count, nameof(count));
         fixed (char* target = buffer)
         {
-            Copy(source, target + _length, count);
+            Copy(source, target + length, count);
         }
 
         ReplaceBuffer(buffer);
-        _length += count;
+        _length = length + count;
     }
 
     private int GetCapacityFor(int count)
