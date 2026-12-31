@@ -30,9 +30,19 @@ public partial class CSharpCodeBuilder
     /// For <c>"{"</c>, <c>"}"</c>, <c>"["</c> and <c>"]"</c> no second line terminator is added, because
     /// <see cref="Append(string?)"/> already ends the line.
     /// </remarks>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public CSharpCodeBuilder AppendLine(string? value) =>
-        value is { Length: 1 } ? AppendLine(value[0]) : Append(value).AppendLine();
+    [MethodImpl(MethodImplOptions.NoInlining)] // The checks would otherwise be copied into every caller.
+    public CSharpCodeBuilder AppendLine(string? value)
+    {
+        // Text of this length has no special meaning, and the line terminator decides about the next indentation.
+        if (value is { Length: > 2 })
+        {
+            EnsureIndented();
+            AppendChars(value);
+            return AppendLine();
+        }
+
+        return value is { Length: 1 } ? AppendLine(value[0]) : Append(value).AppendLine();
+    }
 
     /// <summary>
     /// Appends a subset of a string followed by a line terminator to the current builder.
