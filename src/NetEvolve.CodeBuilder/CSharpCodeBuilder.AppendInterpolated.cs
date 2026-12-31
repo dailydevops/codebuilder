@@ -1,7 +1,6 @@
-#if NET6_0_OR_GREATER
 namespace NetEvolve.CodeBuilder;
 
-using System.Globalization;
+using System;
 using System.Runtime.CompilerServices;
 
 public partial class CSharpCodeBuilder
@@ -53,9 +52,8 @@ public partial class CSharpCodeBuilder
     {
         if (!value.IsEmpty)
         {
-            _ = _builder.Append(value);
+            AppendChars(value);
             TrackLineBreak();
         }
     }
 }
-#endif
