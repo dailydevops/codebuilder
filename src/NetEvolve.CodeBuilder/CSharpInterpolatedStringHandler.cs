@@ -115,11 +115,10 @@ public ref struct CSharpInterpolatedStringHandler
     public void AppendFormatted<T>(T value) => Format(value, 0, null);
 
     /// <summary>Appends a formatted value with a format string from the interpolated string.</summary>
-    /// <typeparam name="T">The type of the value to format. Must implement <see cref="System.IFormattable"/>.</typeparam>
+    /// <typeparam name="T">The type of the value to format.</typeparam>
     /// <param name="value">The value to append.</param>
-    /// <param name="format">The format string.</param>
-    public void AppendFormatted<T>(T value, string? format)
-        where T : System.IFormattable => Format(value, 0, format);
+    /// <param name="format">The format string. Ignored if the value does not implement <see cref="System.IFormattable"/>.</param>
+    public void AppendFormatted<T>(T value, string? format) => Format(value, 0, format);
 
     /// <summary>Appends a formatted value with alignment from the interpolated string.</summary>
     /// <typeparam name="T">The type of the value to format.</typeparam>
@@ -128,12 +127,11 @@ public ref struct CSharpInterpolatedStringHandler
     public void AppendFormatted<T>(T value, int alignment) => Format(value, alignment, null);
 
     /// <summary>Appends a formatted value with alignment and format string from the interpolated string.</summary>
-    /// <typeparam name="T">The type of the value to format. Must implement <see cref="System.IFormattable"/>.</typeparam>
+    /// <typeparam name="T">The type of the value to format.</typeparam>
     /// <param name="value">The value to append.</param>
     /// <param name="alignment">Minimum width; negative values left-align.</param>
-    /// <param name="format">The format string.</param>
-    public void AppendFormatted<T>(T value, int alignment, string? format)
-        where T : System.IFormattable => Format(value, alignment, format);
+    /// <param name="format">The format string. Ignored if the value does not implement <see cref="System.IFormattable"/>.</param>
+    public void AppendFormatted<T>(T value, int alignment, string? format) => Format(value, alignment, format);
 
     /// <summary>Appends a <see cref="ReadOnlySpan{T}"/> value from the interpolated string.</summary>
     /// <param name="value">The span to append.</param>

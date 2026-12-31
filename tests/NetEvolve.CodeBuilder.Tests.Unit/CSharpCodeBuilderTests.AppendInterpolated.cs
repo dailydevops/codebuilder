@@ -221,6 +221,32 @@ public partial class CSharpCodeBuilderTests
     }
 
     [Test]
+    [Arguments(42, "2A|   2A|2A   |")]
+    [Arguments(null, "|     |     |")]
+    public async Task AppendInterpolated_NullableWithFormat_Should_Append_Correctly(int? value, string expected)
+    {
+        var builder = new CSharpCodeBuilder();
+
+        _ = builder.AppendInterpolated($"{value:X}|{value, 5:X}|{value, -5:X}|");
+
+        _ = await Assert.That(builder.ToString()).IsEqualTo(expected);
+    }
+
+    [Test]
+    [Arguments(42, "2A|   2A|2A   |")]
+    [Arguments("abc", "abc|  abc|abc  |")]
+    [Arguments(true, "True| True|True |")]
+    [Arguments(null, "|     |     |")]
+    public async Task AppendInterpolated_ObjectWithFormat_Should_Append_Correctly(object? value, string expected)
+    {
+        var builder = new CSharpCodeBuilder();
+
+        _ = builder.AppendInterpolated($"{value:X}|{value, 5:X}|{value, -5:X}|");
+
+        _ = await Assert.That(builder.ToString()).IsEqualTo(expected);
+    }
+
+    [Test]
     public async Task AppendInterpolated_ValueThatThrows_Should_KeepPrecedingPartsOnly()
     {
         var builder = new CSharpCodeBuilder();
