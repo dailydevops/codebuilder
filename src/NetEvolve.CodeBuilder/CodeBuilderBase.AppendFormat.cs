@@ -36,7 +36,7 @@ public partial class CodeBuilderBase
         if (
             format is null
             || (provider is not null && provider.GetType() != typeof(CultureInfo))
-            || !(args is null ? IsDirect(arg0) && IsDirect(arg1) && IsDirect(arg2) : Array.TrueForAll(args, IsDirect))
+            || !(args is null ? IsDirect(arg0) && IsDirect(arg1) && IsDirect(arg2) : AreDirect(args))
         )
         {
             return false;
@@ -133,6 +133,20 @@ public partial class CodeBuilderBase
     }
 
     private static bool IsDirect(object? value) => value is null or string || IsInteger(value);
+
+    // A loop, because Array.TrueForAll calls a delegate for every argument.
+    private static bool AreDirect(object?[] args)
+    {
+        foreach (var arg in args)
+        {
+            if (!IsDirect(arg))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     private static bool IsInteger(object value) => value is int or long;
 
