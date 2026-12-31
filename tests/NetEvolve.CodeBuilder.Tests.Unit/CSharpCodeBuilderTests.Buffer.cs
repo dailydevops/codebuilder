@@ -98,6 +98,17 @@ public partial class CSharpCodeBuilderTests
     }
 
     [Test]
+    public async Task Append_OneRepeatedCharacter_With_Full_Buffer_Should_Grow()
+    {
+        var builder = new CSharpCodeBuilder();
+        var text = new string('a', builder.Capacity);
+
+        _ = builder.Append(text).Append('x', 1).Append('y');
+
+        _ = await Assert.That(builder.ToString()).IsEqualTo(text + "xy");
+    }
+
+    [Test]
     public async Task Append_ExceedingMaximumLength_Should_Throw_And_Keep_Content()
     {
         var builder = new CSharpCodeBuilder().Append("abc");
