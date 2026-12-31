@@ -37,7 +37,7 @@ Bold values are worse than in 1.3.0. The *control* compares 1.3.0 with a copy of
 **Where the current version loses:**
 
 * **Many small builders with `ToString()` took 2.47 times as long on .NET 10** when these tables were measured. `ToString()` does not give the memory of the builder back, so the next builder searched the shared pool without success. Since then, arrays of 256 characters no longer come from the shared pool, which removes this search ([#698](https://github.com/dailydevops/codebuilder/issues/698)). The tables still show the state before that change.
-* **XML documentation takes 1.33 times as long on .NET Framework 4.8.** The builder now searches every text for line breaks, which 1.3.0 did not do. Without the search, text with several lines breaks out of the comment. The search is probably what costs the time ([#699](https://github.com/dailydevops/codebuilder/issues/699)).
+* **XML documentation takes 1.33 times as long on .NET Framework 4.8.** The builder now searches every text for line breaks, which 1.3.0 did not do. Without the search, text with several lines breaks out of the comment. The search was what cost the time ([#699](https://github.com/dailydevops/codebuilder/issues/699)). It has been [made faster](https://github.com/dailydevops/codebuilder/pull/708) after these tables were measured: on .NET Framework 4.8, this scenario now takes 0.54 of the time it took before the change, and 0.64 of the time of 1.3.0 in a separate measurement. Lines of 190 characters are still slower than in 1.3.0, with 1.68 times the time.
 * **The large file and the plain lines allocate more**, on both runtimes. The arrays of the pool have fixed sizes, each twice as large as the one before. With `ToString()`, the last one is lost together with its unused part ([#698](https://github.com/dailydevops/codebuilder/issues/698)).
 * **Plain lines take about 1.12 times as long on .NET 10.** The control reaches 1.07, so the size of this loss is uncertain.
 
@@ -157,7 +157,7 @@ On modern .NET, the JIT compiler knows `Span<T>` and creates very good code for 
 
 Pointers mean unsafe code. It stays in a few small methods, and the free space is checked before every copy.
 
-**What we learned:** there is no single best way for both runtimes. We looked for code that is clearly better on one and not worse on the other, and only fall back to separate code where the platform lacks a feature. This has not worked everywhere yet: the search for line breaks in XML documentation is fast on .NET 10, but probably the reason for the loss on .NET Framework in the first table.
+**What we learned:** there is no single best way for both runtimes. We looked for code that is clearly better on one and not worse on the other, and only fall back to separate code where the platform lacks a feature. The search for line breaks in XML documentation is one of these cases: `IndexOfAny` is fast on .NET 10 and slow on .NET Framework, so the `netstandard2.0` build [has its own loop](https://github.com/dailydevops/codebuilder/pull/708).
 
 ## What Did Not Work
 
@@ -254,7 +254,7 @@ ArrayPool<char>.Shared.Return(text);
 * **The text exists twice for a moment.** While the string is created, the array and the string are both in memory. While the buffer grows, the old and the new array are.
 * **The current array is only given back with `ToStringAndClear()`.** `Clear()` keeps it, and `ToString()` does not touch it. Code that was written for 1.3.0 and still calls `ToString()` can therefore allocate more than before.
 * **Only one array of 256 characters is kept per thread.** If several small builders are alive at the same time, for example nested ones, or if a builder is released on another thread than the one that creates the next one, `ToStringAndClear()` cannot always reuse an array, and a new one of 536 bytes is allocated.
-* **XML documentation is slower than in 1.3.0 on .NET Framework,** see [Result](#result).
+* **XML documentation with long lines is slower than in 1.3.0 on .NET Framework,** because 1.3.0 did not search for line breaks, see [Result](#result).
 * **The array is not overwritten when it is given back.** Its content stays in the memory of the process until the array is used again. Keep this in mind if the text contains something secret.
 * **Very large text is not pooled on .NET Framework.** The pool there does not keep arrays with more than about one million characters, so they are allocated each time.
 * **The .NET Standard builds allocate more than the builds for .NET 8 and later,** because values such as `Guid` or `double` cannot write directly into the buffer there.
