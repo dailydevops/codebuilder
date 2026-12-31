@@ -450,11 +450,11 @@ public partial class CSharpCodeBuilder
     private CSharpCodeBuilder AppendDocText(string? text)
     {
         var end = text!.IndexOfAny(_lineTerminators);
-        return end < 0 ? Append(text, 0, text.Length) : AppendDocLines(text, end);
+        return end < 0 ? Append(text, 0, text.Length) : AppendDocTextLines(text, end);
     }
 
     // Kept apart from AppendDocText, so that text without line terminators, the normal case, takes a short path.
-    private CSharpCodeBuilder AppendDocLines(string value, int end)
+    private CSharpCodeBuilder AppendDocTextLines(string value, int end)
     {
         var start = 0;
 

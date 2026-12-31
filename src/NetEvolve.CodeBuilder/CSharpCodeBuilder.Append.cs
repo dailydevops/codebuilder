@@ -55,39 +55,32 @@ public partial class CSharpCodeBuilder
     /// </remarks>
     public CSharpCodeBuilder Append(char value)
     {
-        if (value is '\0')
+        switch (value)
         {
-            return this; // No need to append null character
-        }
+            case '\0':
+                return this; // No need to append null character
+            case '\n' or '\r':
+                return AppendLine(); // Handle new line characters
+            case '{' or '[':
+                EnsureIndented();
+                AppendChar(value);
+                IncrementIndent();
+                return AppendLine();
+            case '}' or ']':
+                DecrementIndent();
+                if (!_isNewline)
+                {
+                    _ = AppendLine(); // Ensure we start a new line before the closing brace
+                }
 
-        if (value is '\n' or '\r')
-        {
-            return AppendLine(); // Handle new line characters
+                EnsureIndented();
+                AppendChar(value);
+                return AppendLine();
+            default:
+                EnsureIndented();
+                AppendChar(value);
+                return this;
         }
-
-        if (value is '}' or ']')
-        {
-            DecrementIndent();
-            if (!_isNewline)
-            {
-                _ = AppendLine(); // Ensure we start a new line before the closing brace
-            }
-        }
-
-        EnsureIndented();
-        AppendChar(value);
-
-        if (value is '{' or '[')
-        {
-            IncrementIndent();
-            return AppendLine();
-        }
-        else if (value is '}' or ']')
-        {
-            return AppendLine();
-        }
-
-        return this;
     }
 
     /// <summary>
