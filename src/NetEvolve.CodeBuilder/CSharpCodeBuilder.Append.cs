@@ -350,28 +350,19 @@ public partial class CSharpCodeBuilder
     /// </remarks>
     public CSharpCodeBuilder Append(string? value)
     {
-        if (value is null)
+        if (value is null || value.Length == 0)
         {
             return this;
         }
 
-        // Ordinary text is longer than two characters and passes only this test.
-        if (value.Length <= 2)
+        if (value.Length == 1)
         {
-            if (value.Length == 0)
-            {
-                return this;
-            }
+            return Append(value[0]); // Handles all special characters
+        }
 
-            if (value.Length == 1)
-            {
-                return Append(value[0]); // Handles all special characters
-            }
-
-            if (value[0] == '\r' && value[1] == '\n')
-            {
-                return AppendLine(); // Handle new line characters
-            }
+        if (value.Length == 2 && value[0] == '\r' && value[1] == '\n')
+        {
+            return AppendLine(); // Handle new line characters
         }
 
         EnsureIndented(value.Length);
