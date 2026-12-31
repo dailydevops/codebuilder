@@ -15,11 +15,6 @@ public abstract partial class CodeBuilderBase
     private protected bool _isNewline = true;
     private string _newLine = Environment.NewLine;
 
-    // The characters of the line terminator, so that writing it does not read the string.
-    private protected int _newLineLength = Environment.NewLine.Length;
-    private protected char _newLineFirst = Environment.NewLine[0];
-    private protected char _newLineLast = Environment.NewLine[Environment.NewLine.Length - 1];
-
     /// <summary>
     /// Initializes a new instance of the <see cref="CodeBuilderBase"/> class.
     /// </summary>
@@ -65,8 +60,7 @@ public abstract partial class CodeBuilderBase
     public string NewLine
     {
         get => _newLine;
-        set
-        {
+        set =>
             _newLine = value switch
             {
                 // The indentation tracking relies on a line that ends with '\r' or '\n'.
@@ -77,9 +71,5 @@ public abstract partial class CodeBuilderBase
                     nameof(value)
                 ),
             };
-            _newLineLength = _newLine.Length;
-            _newLineFirst = _newLine[0];
-            _newLineLast = _newLine[_newLine.Length - 1];
-        }
     }
 }

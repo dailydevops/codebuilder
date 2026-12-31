@@ -128,21 +128,21 @@ public partial class CodeBuilderBase
 
     private protected void AppendNewLine()
     {
-        var count = _newLineLength;
-        if (count > _buffer.Length - _length)
+        var newLine = _newLine;
+        if (_buffer.Length - _length < newLine.Length)
         {
-            Grow(count);
+            Grow(newLine.Length);
         }
 
         var buffer = _buffer;
         var length = _length;
-        buffer[length] = _newLineFirst;
-        if (count == 2)
+        buffer[length++] = newLine[0];
+        if (newLine.Length == 2)
         {
-            buffer[length + 1] = _newLineLast;
+            buffer[length++] = newLine[1];
         }
 
-        _length = length + count;
+        _length = length;
     }
 
     private protected unsafe void AppendChars(string value)
