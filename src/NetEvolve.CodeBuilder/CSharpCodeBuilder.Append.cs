@@ -368,7 +368,7 @@ public partial class CSharpCodeBuilder
             }
         }
 
-        EnsureIndented();
+        EnsureIndented(value.Length);
         AppendChars(value);
         TrackLineBreak(value[value.Length - 1]);
         return this;

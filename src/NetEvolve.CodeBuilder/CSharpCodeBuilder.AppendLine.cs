@@ -36,7 +36,7 @@ public partial class CSharpCodeBuilder
         // Text of this length has no special meaning, and the line terminator decides about the next indentation.
         if (value is { Length: > 2 })
         {
-            EnsureIndented();
+            EnsureIndented(value.Length);
             AppendChars(value);
             return AppendLine();
         }
