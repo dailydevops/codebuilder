@@ -398,9 +398,11 @@ public string GenerateInterface(string interfaceName, List<MethodSignature> meth
 | `AppendLine(ReadOnlySpan<char>)` | Appends a read-only span followed by a line terminator |
 | `AppendLine(ReadOnlySpan<char>, int, int)` | Appends subset of a read-only span followed by a line terminator |
 | `AppendLine(char*, int)` | Appends unsafe pointer characters followed by a line terminator |
+| `Insert(int, string)` | Inserts a string unchanged at the specified position, for example a header in front of the content |
 | `Clear()` | Removes all content from the builder |
 | `EnsureCapacity(int)` | Ensures the builder has at least the specified capacity |
 | `ToString()` | Returns the built string |
+| `ToString(int, int)` | Returns a part of the built string, for example without the last line break |
 | `ToStringAndClear()` | Returns the built string, clears the builder and returns its memory to the shared pool |
 
 ### Properties
