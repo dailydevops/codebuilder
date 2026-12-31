@@ -19,6 +19,68 @@ public partial class CSharpCodeBuilderTests
     }
 
     [Test]
+    public async Task AppendInterpolated_IntegersAndAlignedStrings_Should_NotAllocate()
+    {
+        var builder = new CSharpCodeBuilder(1 << 20);
+        var number = int.MinValue;
+        var big = long.MinValue;
+        var text = "text";
+
+        var allocated = MeasureAllocatedBytes(() =>
+            builder.AppendLineInterpolated($"{number}{big}{text, 10}{text, -10}")
+        );
+        _ = await Assert.That(allocated).IsEqualTo(0L);
+    }
+
+    [Test]
+    [Arguments(0L)]
+    [Arguments(-1L)]
+    [Arguments((long)int.MaxValue)]
+    [Arguments((long)int.MinValue)]
+    [Arguments(long.MaxValue)]
+    [Arguments(long.MinValue)]
+    public async Task AppendInterpolated_Integer_Should_MatchInvariantString(long value)
+    {
+        var builder = new CSharpCodeBuilder();
+        var number = unchecked((int)value);
+
+        _ = builder.AppendInterpolated($"{value}|{number}|").AppendInterpolated($"{value:D}|{number:D}");
+
+        var expected = string.Format(CultureInfo.InvariantCulture, "{0}|{1}|{0}|{1}", value, number);
+        _ = await Assert.That(builder.ToString()).IsEqualTo(expected);
+    }
+
+    [Test]
+    [Arguments("")]
+    [Arguments("ab")]
+    [Arguments("abcd")]
+    [Arguments("abcde")]
+    public async Task AppendInterpolated_AlignedString_Should_MatchStringFormat(string text)
+    {
+        var builder = new CSharpCodeBuilder();
+
+        _ = builder.AppendInterpolated($"{text, 4}|{text, -4}|{text, 40}|{text, -40}|{text, 1}|{text, -1}|");
+
+        var expected = string.Format(CultureInfo.InvariantCulture, "{0,4}|{0,-4}|{0,40}|{0,-40}|{0,1}|{0,-1}|", text);
+        _ = await Assert.That(builder.ToString()).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task AppendInterpolated_IntegerOrAlignedString_Should_IndentOnlyAtStart()
+    {
+        var builder = new CSharpCodeBuilder { NewLine = "\n" };
+        builder.IncrementIndent();
+        var number = 1;
+        var text = "b";
+        var line = "c\n";
+
+        _ = builder.AppendLineInterpolated($"{number}\n{number}").AppendLineInterpolated($"{text, 2}\n{text, 2}");
+        _ = builder.AppendInterpolated($"{line, -3}").AppendInterpolated($"{line, 3}").AppendInterpolated($"{number}");
+
+        _ = await Assert.That(builder.ToString()).IsEqualTo("    1\n1\n     b\n b\n    c\n  c\n    1");
+    }
+
+    [Test]
     public async Task AppendInterpolated_ValueLargerThanStackBuffer_Should_Append_Completely()
     {
         var builder = new CSharpCodeBuilder();

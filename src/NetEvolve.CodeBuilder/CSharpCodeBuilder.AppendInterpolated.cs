@@ -48,6 +48,19 @@ public partial class CSharpCodeBuilder
         }
     }
 
+    // The handler has already written the indentation; a line break within the interpolated string must not add another one.
+    internal void HandlerRawAppend(long value)
+    {
+        _isNewline = false;
+        _ = Append(value);
+    }
+
+    internal void HandlerRawAppend(char value, int repeatCount)
+    {
+        _isNewline = false;
+        AppendRepeated(value, repeatCount);
+    }
+
     internal void HandlerRawAppend(ReadOnlySpan<char> value)
     {
         if (!value.IsEmpty)
