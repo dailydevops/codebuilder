@@ -55,6 +55,33 @@ public partial class CSharpCodeBuilderTests
     [Test]
     [NotInParallel] // The listener receives the events of the whole process and must not disturb allocation tests.
     [MatrixDataSource]
+    public async Task AppendLine_String_Should_Grow_AtMostOnce_ForIndentation_And_Text(
+        [Matrix("\n", "\r\n")] string newLine,
+        [Matrix(1, 3, 70)] int indentLevel,
+        [Matrix(false, true)] bool useTabs
+    )
+    {
+        using var listener = new RentListener();
+        var growths = _growthTextLengths
+            .Where(length => length > 1)
+            .SelectMany(length =>
+                CountGrowths(
+                    b =>
+                    {
+                        b.UseTabs = useTabs;
+                        _ = b.AppendLine(new string('a', length));
+                    },
+                    newLine,
+                    indentLevel
+                )
+            );
+
+        _ = await Assert.That(growths.Max()).IsEqualTo(1);
+    }
+
+    [Test]
+    [NotInParallel] // The listener receives the events of the whole process and must not disturb allocation tests.
+    [MatrixDataSource]
     public async Task AppendLines_Should_Grow_AtMostTwice_ForOrdinaryText(
         [Matrix("\n", "\r\n")] string newLine,
         [Matrix(0, 1, 3, 70)] int indentLevel,
