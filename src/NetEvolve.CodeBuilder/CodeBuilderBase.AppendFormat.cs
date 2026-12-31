@@ -257,20 +257,21 @@ public partial class CodeBuilderBase
     {
         var length = value < 0 ? 2 : 1;
         var magnitude = GetMagnitude(value);
-        var limit = 10UL;
-        if (magnitude >= 10_000_000_000)
+        if (magnitude < 10)
         {
-            // Skips half of the loop for long numbers.
-            length += 10;
-            limit = 100_000_000_000;
+            // Without this, a single digit is slower on .NET Framework.
+            return length;
         }
 
-        for (; magnitude >= limit; limit *= 10) // At most 10^19, which fits
+        for (; magnitude >= 10_000; magnitude /= 10_000)
         {
-            length++;
+            length += 4;
         }
 
-        return length;
+        return magnitude < 10 ? length
+            : magnitude < 100 ? length + 1
+            : magnitude < 1_000 ? length + 2
+            : length + 3;
     }
 
     /// <summary>

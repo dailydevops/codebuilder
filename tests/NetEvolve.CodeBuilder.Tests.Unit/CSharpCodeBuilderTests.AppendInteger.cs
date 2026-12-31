@@ -80,8 +80,9 @@ public partial class CSharpCodeBuilderTests
             foreach (var value in new[] { power - 1, power, 1 - power, -power })
             {
                 _ = builder.Append(value).AppendInterpolated($"|{value}|");
-                _ = expected.Append(value.ToString(CultureInfo.InvariantCulture)).Append('|');
-                _ = expected.Append(value.ToString(CultureInfo.InvariantCulture)).Append('|');
+                _ = builder.AppendFormat(CultureInfo.InvariantCulture, "{0}|", value);
+                var text = value.ToString(CultureInfo.InvariantCulture);
+                _ = expected.Append(text).Append('|').Append(text).Append('|').Append(text).Append('|');
             }
 
             if (power == 1_000_000_000_000_000_000L)
