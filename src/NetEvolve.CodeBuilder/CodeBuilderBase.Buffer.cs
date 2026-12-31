@@ -58,9 +58,10 @@ public partial class CodeBuilderBase
         {
             // Typical indentation: two characters at a time; the last pair may overlap the one before.
             var pair = value * 0x0001_0001U;
-            fixed (char* start = buffer)
+            // Pinning an element needs fewer checks than pinning the array; count is at least 2 here.
+            fixed (char* start = &buffer[length])
             {
-                var target = start + length;
+                var target = start;
                 var last = target + count - 2;
                 for (; target < last; target += 2)
                 {
@@ -128,9 +129,13 @@ public partial class CodeBuilderBase
                 return;
             }
 
-            fixed (char* target = buffer)
+            // An element can only be pinned if there is something to copy: the buffer may be full.
+            if (count != 0)
             {
-                Copy(source, target + length, count);
+                fixed (char* target = &buffer[length])
+                {
+                    Copy(source, target, count);
+                }
             }
         }
 
@@ -160,9 +165,12 @@ public partial class CodeBuilderBase
             return;
         }
 
-        fixed (char* target = buffer)
+        if (count != 0)
         {
-            Copy(source, target + length, count);
+            fixed (char* target = &buffer[length])
+            {
+                Copy(source, target, count);
+            }
         }
 
         _length = length + count;
