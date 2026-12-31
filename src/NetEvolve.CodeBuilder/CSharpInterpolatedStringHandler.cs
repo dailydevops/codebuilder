@@ -128,16 +128,16 @@ public ref struct CSharpInterpolatedStringHandler
 
     private void AppendInteger<T>(T value, long number)
     {
+        // An integer has at least one digit, so the indentation can be written first.
+        EnsureIndented();
 #if NET6_0_OR_GREATER
-        // Faster than the digits below, but not possible at the start of a line or if the buffer is full.
+        // Faster than the digits below, but not possible if the buffer is full.
         if (_owner.HandlerTryFormat(value, null, ref _indentEnsured))
         {
             return;
         }
 #endif
 
-        // An integer has at least one digit, so the indentation can be written first.
-        EnsureIndented();
         _owner.HandlerRawAppend(number);
     }
 

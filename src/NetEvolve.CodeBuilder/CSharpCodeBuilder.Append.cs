@@ -110,10 +110,8 @@ public partial class CSharpCodeBuilder
     /// <remarks>The decimal digits are written independent of the culture, with <c>'-'</c> as the negative sign.</remarks>
     public CSharpCodeBuilder Append(long value)
     {
-        Span<char> buffer = stackalloc char[20]; // Length of long.MinValue
-        var position = WriteInteger(buffer, value);
         EnsureIndented();
-        AppendChars(buffer.Slice(position));
+        AppendInteger(value);
         return this;
     }
 

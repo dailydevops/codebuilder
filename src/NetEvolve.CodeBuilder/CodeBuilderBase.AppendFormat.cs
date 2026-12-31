@@ -197,7 +197,7 @@ public partial class CodeBuilderBase
 
         if (isInteger)
         {
-            _ = WriteInteger(buffer.AsSpan(0, start + length), integer);
+            WriteInteger(buffer, start + length, integer);
         }
         else
         {
@@ -240,11 +240,32 @@ public partial class CodeBuilderBase
         return format[i] == '}';
     }
 
+    private protected void AppendInteger(long value)
+    {
+        var length = GetIntegerLength(value);
+        if (length > _buffer.Length - _length)
+        {
+            Grow(length);
+        }
+
+        var end = _length + length;
+        WriteInteger(_buffer, end, value);
+        _length = end;
+    }
+
     private static int GetIntegerLength(long value)
     {
         var length = value < 0 ? 2 : 1;
         var magnitude = GetMagnitude(value);
-        for (var limit = 10UL; magnitude >= limit; limit *= 10) // At most 10^19, which fits
+        var limit = 10UL;
+        if (magnitude >= 10_000_000_000)
+        {
+            // Skips half of the loop for long numbers.
+            length += 10;
+            limit = 100_000_000_000;
+        }
+
+        for (; magnitude >= limit; limit *= 10) // At most 10^19, which fits
         {
             length++;
         }
@@ -253,15 +274,15 @@ public partial class CodeBuilderBase
     }
 
     /// <summary>
-    /// Writes the decimal digits, with <c>'-'</c> as the negative sign, to the end of <paramref name="buffer"/>.
+    /// Writes the decimal digits, with <c>'-'</c> as the negative sign, backwards from <paramref name="end"/>.
     /// </summary>
-    /// <param name="buffer">The target; 20 characters are enough for every value.</param>
+    /// <param name="buffer">The target.</param>
+    /// <param name="end">The position after the last digit; the text has the length of <see cref="GetIntegerLength"/>.</param>
     /// <param name="value">The integer to write.</param>
-    /// <returns>The position of the first written character.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)] // .NET Framework does not inline loops by itself.
-    private protected static int WriteInteger(Span<char> buffer, long value)
+    private static void WriteInteger(char[] buffer, int end, long value)
     {
-        var position = buffer.Length;
+        var position = end;
         var remaining = GetMagnitude(value);
 
         do
@@ -275,8 +296,6 @@ public partial class CodeBuilderBase
         {
             buffer[--position] = '-';
         }
-
-        return position;
     }
 
     // Also correct for long.MinValue
