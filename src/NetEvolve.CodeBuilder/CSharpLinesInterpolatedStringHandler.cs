@@ -55,7 +55,7 @@ public ref struct CSharpLinesInterpolatedStringHandler
 #if NET6_0_OR_GREATER
         FormatOnStack(value, alignment, format);
 #else
-        AppendLiteral(CSharpInterpolatedStringHandler.ToText(value, alignment, format));
+        AppendFormatted(CSharpInterpolatedStringHandler.ToText(value, format), alignment);
 #endif
     }
 
@@ -71,7 +71,7 @@ public ref struct CSharpLinesInterpolatedStringHandler
             return;
         }
 
-        AppendLiteral(CSharpInterpolatedStringHandler.ToText(value, alignment, format));
+        AppendFormatted(CSharpInterpolatedStringHandler.ToText(value, format), alignment);
     }
 #endif
 
@@ -158,6 +158,45 @@ public ref struct CSharpLinesInterpolatedStringHandler
     /// <param name="alignment">Minimum width of the whole value; negative values left-align.</param>
     /// <param name="format">The format string. Ignored if the value does not implement <see cref="IFormattable"/>.</param>
     public void AppendFormatted<T>(T value, int alignment, string? format) => Format(value, alignment, format);
+
+    /// <summary>Appends a nullable value from the interpolated string; <see langword="null"/> appends nothing.</summary>
+    /// <typeparam name="T">The underlying type of the value to format.</typeparam>
+    /// <param name="value">The value to append.</param>
+    public void AppendFormatted<T>(T? value)
+        where T : struct => AppendFormatted(value, 0, null);
+
+    /// <summary>Appends a nullable value with a format string from the interpolated string; <see langword="null"/> appends nothing.</summary>
+    /// <typeparam name="T">The underlying type of the value to format.</typeparam>
+    /// <param name="value">The value to append.</param>
+    /// <param name="format">The format string. Ignored if the value does not implement <see cref="IFormattable"/>.</param>
+    public void AppendFormatted<T>(T? value, string? format)
+        where T : struct => AppendFormatted(value, 0, format);
+
+    /// <summary>Appends a nullable value with alignment from the interpolated string; <see langword="null"/> appends only the padding.</summary>
+    /// <typeparam name="T">The underlying type of the value to format.</typeparam>
+    /// <param name="value">The value to append.</param>
+    /// <param name="alignment">Minimum width of the whole value; negative values left-align.</param>
+    public void AppendFormatted<T>(T? value, int alignment)
+        where T : struct => AppendFormatted(value, alignment, null);
+
+    /// <summary>Appends a nullable value with alignment and format string from the interpolated string; <see langword="null"/> appends only the padding.</summary>
+    /// <typeparam name="T">The underlying type of the value to format.</typeparam>
+    /// <param name="value">The value to append.</param>
+    /// <param name="alignment">Minimum width of the whole value; negative values left-align.</param>
+    /// <param name="format">The format string. Ignored if the value does not implement <see cref="IFormattable"/>.</param>
+    public void AppendFormatted<T>(T? value, int alignment, string? format)
+        where T : struct
+    {
+        // Formatting the nullable value itself would box it.
+        if (value.HasValue)
+        {
+            Format(value.GetValueOrDefault(), alignment, format);
+        }
+        else
+        {
+            AppendPadding(Math.Abs(alignment));
+        }
+    }
 
     /// <summary>Appends a <see cref="ReadOnlySpan{T}"/> value from the interpolated string.</summary>
     /// <param name="value">The span to append.</param>

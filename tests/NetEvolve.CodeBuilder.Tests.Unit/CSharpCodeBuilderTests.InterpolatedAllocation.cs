@@ -33,6 +33,54 @@ public partial class CSharpCodeBuilderTests
     }
 
     [Test]
+    public async Task AppendInterpolated_NullableValues_Should_NotAllocate()
+    {
+        var builder = new CSharpCodeBuilder(1 << 20);
+        int? number = 123456;
+        Guid? id = new Guid("0f8fad5b-d9cb-469f-a165-70867728950e");
+        int? nothing = null;
+
+        // No Guid in AppendLines: .NET itself boxes it, nullable or not, until its formatting code is optimized.
+        var allocated = MeasureAllocatedBytes(() =>
+            builder
+                .AppendInterpolated($"{number}{id:N}{number, 10}{number, -10:X}{nothing}{nothing, 10:X}")
+                .AppendLines($"{number}{number, 10}{number, -10:X}{nothing}{nothing, 10:X}")
+        );
+        _ = await Assert.That(allocated).IsEqualTo(0L);
+    }
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task AppendInterpolated_NullableValues_Should_MatchInvariantStringFormat(bool isNull)
+    {
+        int? number = isNull ? null : 42;
+        double? fraction = isNull ? null : 1.5;
+        DayOfWeek? day = isNull ? null : DayOfWeek.Friday;
+        bool? flag = isNull ? null : true;
+        var single = new CSharpCodeBuilder();
+        var lines = new CSharpCodeBuilder();
+
+        _ = single.AppendInterpolated(
+            $"{number}|{number:X4}|{number, 6}|{number, -6:X4}|{fraction, 5}|{day}|{day, 8}|{day, 3:D}|{flag}|{flag, -6:X}|"
+        );
+        _ = lines.AppendText(
+            $"{number}|{number:X4}|{number, 6}|{number, -6:X4}|{fraction, 5}|{day}|{day, 8}|{day, 3:D}|{flag}|{flag, -6:X}|"
+        );
+
+        var expected = string.Format(
+            CultureInfo.InvariantCulture,
+            "{0}|{0:X4}|{0,6}|{0,-6:X4}|{1,5}|{2}|{2,8}|{2,3:D}|{3}|{3,-6:X}|",
+            number,
+            fraction,
+            day,
+            flag
+        );
+        _ = await Assert.That(single.ToString()).IsEqualTo(expected);
+        _ = await Assert.That(lines.ToString()).IsEqualTo(expected);
+    }
+
+    [Test]
     [Arguments(0L)]
     [Arguments(-1L)]
     [Arguments((long)int.MaxValue)]
