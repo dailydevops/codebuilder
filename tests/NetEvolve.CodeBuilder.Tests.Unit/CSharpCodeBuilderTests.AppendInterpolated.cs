@@ -191,5 +191,46 @@ public partial class CSharpCodeBuilderTests
 
         _ = await Assert.That(builder.ToString()).IsEqualTo(Environment.NewLine);
     }
+
+    [Test]
+    public async Task AppendInterpolated_MixedValues_Should_MatchInvariantStringFormat()
+    {
+        var date = new DateTime(2024, 2, 3, 4, 5, 6, DateTimeKind.Utc);
+        var id = new Guid("0f8fad5b-d9cb-469f-a165-70867728950e");
+        object boxed = 1234.5m;
+        int? number = 42;
+        var builder = new CSharpCodeBuilder();
+
+        _ = builder.AppendInterpolated(
+            $"{{{date:yyyy-MM-dd}}} {{ get; }}\n{id:N}|{id}|{boxed}|{DayOfWeek.Friday, 8}|{DayOfWeek.Friday:D}|{number, -5}|{'c'}|{true}|{"text", 6}|{"text", -6}|"
+        );
+
+        var expected = string.Format(
+            CultureInfo.InvariantCulture,
+            "{{{0:yyyy-MM-dd}}} {{ get; }}\n{1:N}|{1}|{2}|{3,8}|{3:D}|{4,-5}|{5}|{6}|{7,6}|{7,-6}|",
+            date,
+            id,
+            boxed,
+            DayOfWeek.Friday,
+            number,
+            'c',
+            true,
+            "text"
+        );
+        _ = await Assert.That(builder.ToString()).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task AppendInterpolated_ValueThatThrows_Should_KeepPrecedingPartsOnly()
+    {
+        var builder = new CSharpCodeBuilder();
+        builder.IncrementIndent();
+        var value = 1;
+
+        _ = Assert.Throws<FormatException>(() => builder.AppendLine().AppendInterpolated($"{value:Q}b"));
+        _ = Assert.Throws<FormatException>(() => builder.AppendInterpolated($"a{value:Q}b"));
+
+        _ = await Assert.That(builder.Append("c").ToString()).IsEqualTo(Environment.NewLine + "    ac");
+    }
 }
 #endif

@@ -1,6 +1,6 @@
-#if NET6_0_OR_GREATER
 namespace NetEvolve.CodeBuilder;
 
+using System;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 
@@ -45,13 +45,18 @@ public ref struct CSharpInterpolatedStringHandler
         // Strings need no formatting; appending them directly avoids a second copy.
         if (alignment == 0 && value is string text)
         {
-            AppendFormatted(text.AsSpan());
+            AppendLiteral(text);
             return;
         }
 
+#if NET6_0_OR_GREATER
         FormatOnStack(value, alignment, format);
+#else
+        FormatAsString(value, alignment, format);
+#endif
     }
 
+#if NET6_0_OR_GREATER
     // Separate method, so that the string path above does not pay for the stack buffer.
     [SkipLocalsInit] // Only the written part of the buffer is read.
     private void FormatOnStack<T>(T value, int alignment, string? format)
@@ -75,13 +80,20 @@ public ref struct CSharpInterpolatedStringHandler
         }
 
         // The value does not fit into the stack buffer.
+        FormatAsString(value, alignment, format);
+    }
+#endif
+
+    private void FormatAsString<T>(T value, int alignment, string? format)
+    {
+        // Casting the value itself avoids boxing on modern .NET; a pattern variable would box value types.
         var str = (
-            value is System.IFormattable formattable
-                ? formattable.ToString(format, CultureInfo.InvariantCulture)
+            value is IFormattable
+                ? ((IFormattable)value).ToString(format, CultureInfo.InvariantCulture)
                 : value?.ToString()
         ) ?? string.Empty;
         str = alignment >= 0 ? str.PadLeft(alignment) : str.PadRight(-alignment);
-        AppendFormatted(str.AsSpan());
+        AppendLiteral(str);
     }
 
     /// <summary>Appends a literal string part of the interpolated string.</summary>
@@ -136,4 +148,3 @@ public ref struct CSharpInterpolatedStringHandler
         _owner.HandlerRawAppend(value);
     }
 }
-#endif

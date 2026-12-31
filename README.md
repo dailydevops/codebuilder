@@ -465,7 +465,7 @@ Overloads without an `IFormatProvider` use the invariant culture.
 
 ### Interpolated String Methods
 
-Available in the .NET 8+ builds only, not in the .NET Standard builds.
+Available on all target frameworks, with C# 10 or later. Set `LangVersion` in projects that target .NET Standard or .NET Framework.
 
 | Method | Description |
 |--------|-------------|
