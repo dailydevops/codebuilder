@@ -21,7 +21,7 @@ public partial class CSharpCodeBuilder
     /// </remarks>
     public CSharpCodeBuilder AppendLines(string? text)
     {
-        if (!string.IsNullOrEmpty(text) && HandlerAppendLines(text.AsSpan(), false))
+        if (!string.IsNullOrEmpty(text) && HandlerAppendLines(text!, false))
         {
             HandlerAppendCarriageReturn();
         }
@@ -87,25 +87,47 @@ public partial class CSharpCodeBuilder
         return this;
     }
 
-    // Returns true if the text ends with '\r'. It is not written yet, because the next part can start with '\n'.
-    // The value must not be empty.
-    internal bool HandlerAppendLines(ReadOnlySpan<char> value, bool pendingCarriageReturn)
+    // Both overloads return true if the text ends with '\r'. It is not written yet, because the next part can start
+    // with '\n'. The value must not be empty.
+#pragma warning disable S6640 // Unsafe code is intentional: slicing a span is slow on .NET Framework
+    internal unsafe bool HandlerAppendLines(string value, bool pendingCarriageReturn)
     {
-        if (pendingCarriageReturn && value[0] != '\n')
+        fixed (char* source = value)
         {
-            AppendLinePart("\r".AsSpan()); // Inside a line, so the next characters are not indented.
+            return AppendLineParts(source, value.Length, pendingCarriageReturn);
+        }
+    }
+
+    internal unsafe bool HandlerAppendLines(ReadOnlySpan<char> value, bool pendingCarriageReturn)
+    {
+        fixed (char* source = value)
+        {
+            return AppendLineParts(source, value.Length, pendingCarriageReturn);
+        }
+    }
+
+    // 512 is AggressiveOptimization, which netstandard2.0 does not define. Otherwise the JIT optimizes for the first
+    // texts it sees, and text with many line breaks can make templates with many short parts slower.
+    [MethodImpl((MethodImplOptions)512)]
+    private unsafe bool AppendLineParts(char* source, int length, bool pendingCarriageReturn)
+    {
+        if (pendingCarriageReturn && *source != '\n')
+        {
+            EnsureIndented();
+            AppendChar('\r'); // Inside a line, so the next characters are not indented.
         }
 
+        var end = source + length;
         int index;
-        while ((index = value.IndexOf('\n')) >= 0)
+        while ((index = new ReadOnlySpan<char>(source, (int)(end - source)).IndexOf('\n')) >= 0)
         {
-            AppendLinePart(value.Slice(0, index > 0 && value[index - 1] == '\r' ? index - 1 : index));
+            AppendLinePart(source, index > 0 && source[index - 1] == '\r' ? index - 1 : index);
             _ = AppendLine();
-            value = value.Slice(index + 1);
+            source += index + 1;
         }
 
-        var endsWithCarriageReturn = !value.IsEmpty && value[value.Length - 1] == '\r';
-        AppendLinePart(endsWithCarriageReturn ? value.Slice(0, value.Length - 1) : value);
+        var endsWithCarriageReturn = source < end && end[-1] == '\r';
+        AppendLinePart(source, (int)(end - source) - (endsWithCarriageReturn ? 1 : 0));
         return endsWithCarriageReturn;
     }
 
@@ -115,12 +137,13 @@ public partial class CSharpCodeBuilder
         HandlerRawAppend("\r");
     }
 
-    private void AppendLinePart(ReadOnlySpan<char> value)
+    private unsafe void AppendLinePart(char* value, int count)
     {
-        if (!value.IsEmpty)
+        if (count > 0)
         {
             EnsureIndented();
-            AppendChars(value);
+            AppendChars(value, count);
         }
     }
+#pragma warning restore S6640
 }

@@ -76,7 +76,13 @@ public ref struct CSharpLinesInterpolatedStringHandler
 
     /// <summary>Appends a literal string part of the interpolated string.</summary>
     /// <param name="value">The literal string to append.</param>
-    public void AppendLiteral(string? value) => AppendFormatted(value.AsSpan());
+    public void AppendLiteral(string? value)
+    {
+        if (!string.IsNullOrEmpty(value))
+        {
+            _pendingCarriageReturn = _owner.HandlerAppendLines(value!, _pendingCarriageReturn);
+        }
+    }
 
     /// <summary>Appends a formatted value from the interpolated string.</summary>
     /// <typeparam name="T">The type of the value to format.</typeparam>

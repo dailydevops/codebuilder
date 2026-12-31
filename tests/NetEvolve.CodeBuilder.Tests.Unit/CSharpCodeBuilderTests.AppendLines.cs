@@ -2,6 +2,7 @@ namespace NetEvolve.CodeBuilder.Tests.Unit;
 
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 
 public partial class CSharpCodeBuilderTests
@@ -71,13 +72,34 @@ public partial class CSharpCodeBuilderTests
             {
                 foreach (var third in parts)
                 {
-                    var expected = CreateLinesBuilder().AppendLines(first + second + third + "|\r" + first + "\n");
-                    var actual = CreateLinesBuilder()
+                    var text = first + second + third + "|\r" + first + "\n";
+                    var lines = text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
+                    var expected = string.Concat(lines.Select(line => line.Length == 0 ? "\n" : $"    {line}\n"));
+
+                    var finished = CreateLinesBuilder().AppendLines(text);
+                    var strings = CreateLinesBuilder().AppendLines($"{first}{second}{third}|\r{first}\n");
+                    var mixed = CreateLinesBuilder()
                         .AppendLines($"{first}{second.AsSpan()}{new NonFormattable(third)}|\r{first}\n");
 
-                    _ = await Assert.That(actual.ToString()).IsEqualTo(expected.ToString());
+                    _ = await Assert.That(finished.ToString()).IsEqualTo(expected);
+                    _ = await Assert.That(strings.ToString()).IsEqualTo(expected);
+                    _ = await Assert.That(mixed.ToString()).IsEqualTo(expected);
                 }
             }
+        }
+    }
+
+    [Test]
+    public async Task AppendLines_FullBuffer_Should_Grow_At_Every_Position()
+    {
+        for (var filled = 0; filled <= 16; filled++)
+        {
+            var prefix = new string('x', filled) + "|";
+            var builder = new CSharpCodeBuilder(16) { NewLine = "\n" };
+
+            _ = builder.Append(prefix).AppendLines("ab\r\ncd\re\n\nf\r");
+
+            _ = await Assert.That(builder.ToString()).IsEqualTo(prefix + "ab\ncd\re\n\nf\r\n");
         }
     }
 
