@@ -38,6 +38,19 @@ public partial class CSharpCodeBuilderTests
     }
 
     [Test]
+    public async Task Constructor_WithoutCapacity_Should_Fit_First_Line()
+    {
+        foreach (var builder in new[] { new CSharpCodeBuilder(), new CSharpCodeBuilder(0) })
+        {
+            var capacity = builder.Capacity;
+
+            _ = builder.AppendLine("public sealed partial class CustomerRepository : IRepository<Customer>");
+
+            _ = await Assert.That(builder.Capacity).IsEqualTo(capacity);
+        }
+    }
+
+    [Test]
     public async Task Constructor_WithNegativeCapacity_Should_Throw_ArgumentOutOfRangeException() =>
         _ = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
         {
