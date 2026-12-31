@@ -129,6 +129,18 @@ public partial class CSharpCodeBuilderTests
     }
 
     [Test]
+    public async Task Append_CharArray_LongerThanBuffer_Should_Append_All_Characters()
+    {
+        var builder = new CSharpCodeBuilder(10);
+        var text = new string('a', 400) + new string('b', 400);
+        var chars = text.ToCharArray();
+
+        _ = builder.Append(chars).Append(chars, 399, 401);
+
+        _ = await Assert.That(builder.ToString()).IsEqualTo(text + "a" + new string('b', 400));
+    }
+
+    [Test]
     public async Task Append_CharArray_With_StartIndex_And_Count_Null_Should_Not_Change_Builder()
     {
         var builder = new CSharpCodeBuilder(10);
