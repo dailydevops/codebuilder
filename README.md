@@ -510,6 +510,8 @@ Values are formatted with the invariant culture.
 |--------|-------------|
 | `Scope()` | Appends `{` and increases the indentation; disposing the result appends `}` |
 | `ScopeLine(string)` | Appends a line of text, then opens a scope like `Scope()` |
+| `EnterScope()` | Same output as `Scope()`, but returns a stack-only struct instead of allocating a handler |
+| `EnterScopeLine(string)` | Same output as `ScopeLine(string)`, but returns a stack-only struct instead of allocating a handler |
 
 ```csharp
 var builder = new CSharpCodeBuilder();
@@ -528,13 +530,15 @@ public class MyClass
 }
 ```
 
+`EnterScope()` and `EnterScopeLine(string)` return a `ref struct`: use them directly in a `using` statement (C# 8 or later) and do not dispose a copy of the scope in addition to the original. Use `Scope()` and `ScopeLine(string)` if the scope has to live across an `await` or `yield`.
+
 ### Indentation Methods
 
 | Method | Description |
 |--------|-------------|
 | `Indent()` | Appends one indentation unit (a tab or four spaces) without changing the indentation level |
 
-The indentation level changes automatically when you append `{`, `}`, `[` or `]` as a `char` or as a single-character `string`, and when you use `Scope()` or `ScopeLine(string)`. Braces inside longer strings, format strings and interpolated strings do not change the level.
+The indentation level changes automatically when you append `{`, `}`, `[` or `]` as a `char` or as a single-character `string`, and when you use one of the scope methods. Braces inside longer strings, format strings and interpolated strings do not change the level.
 
 ## 🤝 Contributing
 
