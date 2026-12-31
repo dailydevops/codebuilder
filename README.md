@@ -1,51 +1,35 @@
 # NetEvolve.CodeBuilder
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](../../LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/dailydevops/codebuilder/blob/main/LICENSE)
 [![NuGet](https://img.shields.io/nuget/v/NetEvolve.CodeBuilder.svg)](https://www.nuget.org/packages/NetEvolve.CodeBuilder/)
 
-**NetEvolve.CodeBuilder** is a high-performance, memory-efficient builder for creating C# code with proper indentation and formatting. Designed specifically for code generation scenarios, it provides an intuitive API with automatic indentation management.
+**NetEvolve.CodeBuilder** builds C# code as text and takes care of indentation, line breaks and braces. It is made for source generators and other tools that write code.
 
 ## 🎯 Overview
 
-This package provides a powerful code building solution that simplifies the creation of well-formatted C# code through programmatic means. The main goal is to provide developers with a time-saving tool that handles the complexity of proper code formatting, indentation, and structure, with a focus on:
-
-- **Automatic indentation management** for code blocks with `{` and `}` characters
-- **High-performance operations** on a contiguous buffer from the shared array pool
-- **Flexible formatting options** supporting both spaces and tabs for indentation
-- **Conditional code generation** with `AppendIf` and `AppendLineIf` methods
-- **Culture-aware formatting** with `AppendFormat` methods
-- **XML documentation support** for generating properly formatted code comments
-- **Memory-efficient operations** with support for `ReadOnlyMemory<char>` and unsafe pointer operations
+`CSharpCodeBuilder` works like a `StringBuilder` that knows the structure of C# code. Scopes write the braces and indent the content, `AppendLineInterpolated($"...")` writes values directly into the builder, and `AppendLines($"...")` puts a whole template at the current indentation.
 
 ## 🚀 Features
 
 ### Automatic Indentation Management
-- Smart handling of opening and closing braces (`{`, `}`) and brackets (`[`, `]`)
-- Configurable indentation using spaces or tabs
+- Scopes with `EnterScope()` and `EnterScopeLine()` that open and close a block
+- Indentation that follows single braces (`{`, `}`) and brackets (`[`, `]`)
+- Four spaces or a tab per level
 
-### High-Performance Architecture
-- Contiguous buffer from `ArrayPool<char>.Shared`, reusable through `ToStringAndClear()`
-- Support for pre-allocated capacity to minimize memory allocations
-- Efficient string building with minimal overhead
+### Interpolated Strings and Templates
+- `AppendInterpolated()` and `AppendLineInterpolated()` for a single line
+- `AppendLines()` and `AppendText()` for text with several lines, such as raw string literals
 
 ### Conditional Code Generation
-- `AppendIf()` and `AppendLineIf()` methods for conditional content
-- Clean, readable code generation logic without complex if-else blocks
+- `AppendIf()` and `AppendLineIf()` for optional parts without `if` blocks
 
 ### Culture-Aware Formatting
-- `AppendFormat()` methods with `IFormatProvider` support
-- Proper handling of culture-specific formatting requirements
-- Support for multiple format arguments
+- Invariant culture by default, so that the output does not depend on the machine
+- `AppendFormat()` and `AppendLineFormat()` with `IFormatProvider` for formats that are only known at run time
 
 ### XML Documentation Support
-- Built-in methods for generating XML documentation comments
-- Support for summary, param, returns, exception, and custom elements
-- Proper indentation and formatting of documentation blocks
-
-### Memory-Efficient Operations
-- Support for `ReadOnlyMemory<char>` for zero-allocation string operations
-- Unsafe pointer operations for maximum performance scenarios
-- Efficient handling of character arrays and subsets
+- Methods for `summary`, `param`, `returns`, `exception` and other elements
+- Every line of the text gets the `///` prefix and the current indentation
 
 ## 📦 Installation
 
@@ -63,19 +47,21 @@ Install-Package NetEvolve.CodeBuilder
 
 ### PackageReference
 
+Replace `x.y.z` with the version that you want to use.
+
 ```xml
-<PackageReference Include="NetEvolve.CodeBuilder" Version="1.0.0" />
+<PackageReference Include="NetEvolve.CodeBuilder" Version="x.y.z" />
 ```
 
 ## 🛠️ Requirements
 
-- **.NET Standard 2.0/2.1**: `System.Memory` package for `ReadOnlyMemory<T>` support
-- **.NET 8+**: No additional dependencies
-- **Multi-target support**: .NET Standard 2.0, 2.1, .NET 8, 9, 10, and 11
+- **.NET 8, 9, 10 and 11**: no additional dependencies
+- **.NET Standard 2.0 and 2.1**: depends on the `System.Memory` package. Source generators and projects for .NET Framework use the build for .NET Standard 2.0.
+- **C# 10 or later** for the methods that take an interpolated string. The examples with raw string literals (`"""`) need C# 11.
 
 ## 📖 Usage
 
-All code building functionality is available through the `CSharpCodeBuilder` class in the `NetEvolve.CodeBuilder` namespace.
+All code building functionality is available through the `CSharpCodeBuilder` class in the `NetEvolve.CodeBuilder` namespace. A builder is not thread-safe.
 
 ```csharp
 using NetEvolve.CodeBuilder;
@@ -89,8 +75,8 @@ using NetEvolve.CodeBuilder;
 // Default constructor
 var builder = new CSharpCodeBuilder();
 
-// With initial capacity for better performance
-var builder = new CSharpCodeBuilder(1024);
+// With room for at least 4,096 characters, if you know the size roughly
+var largeBuilder = new CSharpCodeBuilder(4096);
 ```
 
 #### Simple Code Generation
@@ -98,15 +84,15 @@ var builder = new CSharpCodeBuilder(1024);
 ```csharp
 var builder = new CSharpCodeBuilder();
 
-builder.AppendLine("public class HelloWorld")
-       .Append("{")
-       .AppendLine("public void SayHello()")
-       .Append("{")
-       .AppendLine("Console.WriteLine(\"Hello, World!\");")
-       .Append("}")
-       .Append("}");
+using (builder.EnterScopeLine("public class HelloWorld"))
+{
+    using (builder.EnterScopeLine("public void SayHello()"))
+    {
+        builder.AppendLine("Console.WriteLine(\"Hello, World!\");");
+    }
+}
 
-Console.WriteLine(builder.ToString());
+var code = builder.ToStringAndClear();
 ```
 
 **Output:**
@@ -120,32 +106,47 @@ public class HelloWorld
 }
 ```
 
+`ToStringAndClear()` returns the text and gives the memory of the builder back to a shared pool. Use `ToString()` if you want to continue with the same text.
+
 #### Working with Indentation
+
+Scopes are not the only way. A single brace or bracket ends the line and changes the indentation, so that calls can be chained:
 
 ```csharp
 var builder = new CSharpCodeBuilder();
 
-builder.AppendLine("namespace MyNamespace")
-       .Append("{")
-       .AppendLine("public class MyClass")
-       .Append("{")
-       .AppendLine("private int _field;")
-       .AppendLine()
-       .AppendLine("public int Property { get; set; }")
-       .Append("}")
-       .Append("}");
+builder
+    .AppendLine("namespace MyNamespace")
+    .Append("{")
+    .AppendLine("public class MyClass")
+    .Append("{")
+    .AppendLine("private int _field;")
+    .AppendLine()
+    .AppendLine("public int Property { get; set; }")
+    .Append("}")
+    .Append("}");
+
+var code = builder.ToStringAndClear();
+```
+
+**Output:**
+```csharp
+namespace MyNamespace
+{
+    public class MyClass
+    {
+        private int _field;
+
+        public int Property { get; set; }
+    }
+}
 ```
 
 #### Using Tabs Instead of Spaces
 
 ```csharp
 var builder = new CSharpCodeBuilder();
-builder.UseTabs = true; // Use tabs for indentation instead of spaces
-
-builder.AppendLine("public class TabIndentedClass")
-       .Append("{")
-       .AppendLine("public void Method() { }")
-       .Append("}");
+builder.UseTabs = true; // One tab per level instead of four spaces
 ```
 
 #### Using a Fixed Line Terminator
@@ -153,15 +154,34 @@ builder.AppendLine("public class TabIndentedClass")
 ```csharp
 var builder = new CSharpCodeBuilder();
 builder.NewLine = "\n"; // Same output on every operating system, default is Environment.NewLine
-
-builder.AppendLine("public class UnixClass")
-       .Append("{")
-       .Append("}");
 ```
 
-Supported values are `"\n"`, `"\r\n"` and `"\r"`. Line breaks inside longer appended text are not changed.
+Supported values are `"\n"`, `"\r\n"` and `"\r"`. Line breaks inside longer appended text are not changed, except by `AppendLines` and `AppendText`.
 
 ### Advanced Features
+
+#### Interpolated Strings
+
+```csharp
+var builder = new CSharpCodeBuilder();
+var typeName = "string";
+var maxLength = 50;
+
+builder
+    .AppendLineInterpolated($"public const int MaxLength = {maxLength};")
+    .AppendInterpolated($"public {typeName} Name {{ get; set; }}")
+    .AppendLine(" = \"\";");
+
+var code = builder.ToStringAndClear();
+```
+
+**Output:**
+```csharp
+public const int MaxLength = 50;
+public string Name { get; set; } = "";
+```
+
+Prefer these methods to `Append($"...")`, which creates the complete string first and formats the values with the current culture.
 
 #### Multi-Line Text
 
@@ -172,18 +192,23 @@ var builder = new CSharpCodeBuilder();
 var typeName = "Guid";
 var isSealed = true;
 
-builder.AppendLine("namespace MyNamespace")
-       .Append("{")
-       .AppendText($"public {(isSealed ? "sealed " : "")}class CustomerId")
-       .AppendLines($$"""
+using (builder.EnterScopeLine("namespace MyNamespace"))
+{
+    builder
+        .AppendText($"public {(isSealed ? "sealed " : "")}class CustomerId")
+        .AppendLines(
+            $$"""
 
-           {
-               private readonly {{typeName}} _value;
+            {
+                private readonly {{typeName}} _value;
 
-               public {{typeName}} Value => _value;
-           }
-           """)
-       .Append("}");
+                public {{typeName}} Value => _value;
+            }
+            """
+        );
+}
+
+var code = builder.ToStringAndClear();
 ```
 
 **Output:**
@@ -208,52 +233,70 @@ namespace MyNamespace
 
 ```csharp
 var builder = new CSharpCodeBuilder();
-bool includeComments = true;
-bool isPublic = true;
-bool isStatic = false;
+var includeComments = true;
+var isPublic = true;
+var isStatic = false;
 
-builder.AppendLineIf(includeComments, "// This is a dynamically generated class")
-       .AppendIf(isPublic, "public ")
-       .AppendIf(isStatic, "static ")
-       .AppendLine("class MyClass")
-       .Append("{")
-       .AppendLineIf(includeComments, "// Class implementation here")
-       .Append("}");
+builder
+    .AppendLineIf(includeComments, "// This is a dynamically generated class")
+    .AppendIf(isPublic, "public ")
+    .AppendIf(isStatic, "static ")
+    .AppendLine("class MyClass")
+    .Append("{")
+    .AppendLineIf(includeComments, "// Class implementation here")
+    .Append("}");
+
+var code = builder.ToStringAndClear();
+```
+
+**Output:**
+```csharp
+// This is a dynamically generated class
+public class MyClass
+{
+    // Class implementation here
+}
 ```
 
 #### Format Support
 
+If the format is known at compile time, use `AppendInterpolated`. `AppendFormat` is for formats that are only known at run time, or that need a certain culture:
+
 ```csharp
 var builder = new CSharpCodeBuilder();
+var format = "public {0} {1} {{ get; }}"; // For example from a configuration file
 
-// Basic formatting
-builder.AppendFormat(CultureInfo.InvariantCulture, "public {0} {1}", "class", "MyClass");
+builder
+    .AppendLineFormat(format, "string", "Name")
+    .AppendLineFormat(new CultureInfo("de-DE"), "// Price: {0:N2}", 1234.5m);
 
-// Multiple arguments with proper formatting
-builder.AppendFormat(CultureInfo.InvariantCulture, 
-    "public {0} {1}({2} {3})", 
-    "void", "SetValue", "string", "value");
-
-// Culture-specific formatting
-var culture = new CultureInfo("de-DE");
-builder.AppendFormat(culture, "// Price: {0:C}", 123.45m);
+var code = builder.ToStringAndClear();
 ```
 
-`AppendFormat` writes items like `{0}` and `{0,-10}` with strings, `int` or `long` directly into the builder. Format specifiers like `{0:X8}` and other argument types go through a separate buffer and take longer. If the format is known at compile time, use `AppendInterpolated` instead.
+**Output:**
+```csharp
+public string Name { get; }
+// Price: 1.234,50
+```
+
+`AppendFormat` writes items like `{0}` and `{0,-10}` with strings, `int` or `long` directly into the builder. Format specifiers like `{0:X8}` and other argument types go through a separate buffer.
 
 #### XML Documentation Generation
 
 ```csharp
 var builder = new CSharpCodeBuilder();
 
-builder.AppendXmlDocSummary("Calculates the sum of two numbers.")
-       .AppendXmlDocParam("a", "The first number to add.")
-       .AppendXmlDocParam("b", "The second number to add.")
-       .AppendXmlDocReturns("The sum of the two numbers.")
-       .AppendLine("public int Add(int a, int b)")
-       .Append("{")
-       .AppendLine("return a + b;")
-       .Append("}");
+builder
+    .AppendXmlDocSummary("Calculates the sum of two numbers.")
+    .AppendXmlDocParam("a", "The first number to add.")
+    .AppendXmlDocParam("b", "The second number to add.")
+    .AppendXmlDocReturns("The sum of the two numbers.")
+    .AppendLine("public int Add(int a, int b)")
+    .Append("{")
+    .AppendLine("return a + b;")
+    .Append("}");
+
+var code = builder.ToStringAndClear();
 ```
 
 **Output:**
@@ -270,145 +313,152 @@ public int Add(int a, int b)
 }
 ```
 
+The text is not XML-escaped. Escape characters such as `<` and `&` yourself if they are not meant as markup.
+
 #### Memory-Efficient Operations
+
+`ReadOnlyMemory<char>`, `ReadOnlySpan<char>`, `char[]` and `char*` can be appended as well, for example to copy a part of an existing text without creating a substring:
 
 ```csharp
 var builder = new CSharpCodeBuilder();
+var source = "string GetValue(int index)";
 
-// Using ReadOnlyMemory<char>
-ReadOnlyMemory<char> methodName = "GetValue".AsMemory();
-builder.AppendLine("public string ")
-       .Append(methodName)
-       .AppendLine("()");
+builder.Append("public string ").Append(source.AsSpan(7, 8)).AppendLine("();");
 
-// Pre-allocating capacity
-var largeBuilder = new CSharpCodeBuilder(4096); // Pre-allocate 4,096 characters
+var code = builder.ToStringAndClear();
+```
+
+**Output:**
+```csharp
+public string GetValue();
 ```
 
 #### Capacity Management
 
+A builder can be used for several texts. `Clear()` keeps the memory for the next one:
+
 ```csharp
-var builder = new CSharpCodeBuilder();
+var builder = new CSharpCodeBuilder(1024);
 
-// Check current capacity and length
-Console.WriteLine($"Capacity: {builder.Capacity}, Length: {builder.Length}");
+builder.AppendLine("// First file");
+var first = builder.ToString();
 
-// Ensure minimum capacity for performance
-builder.EnsureCapacity(2048);
+builder.Clear().EnsureCapacity(4096); // The next text is larger
 
-// Clear content while keeping capacity
-builder.Clear();
-
-// Get the result and return the memory to the shared pool, so that the next builder can reuse it
-string code = builder.ToStringAndClear();
+builder.AppendLine("// Second file");
+var second = builder.ToStringAndClear(); // Last text: give the memory back
 ```
+
+## ⚡ Performance
+
+The builder writes into one array from the shared array pool of .NET. Measured examples:
+
+- **Large file** (about 525,000 characters): 41 % less time than version 1.3.0 on .NET 10, but 1.49 times the allocated memory. On .NET Framework 4.8, the time is about the same.
+- **Text with several lines:** `AppendLines($"...")` takes 72 % less time on .NET 10 and 73 % less on .NET Framework 4.8 than splitting the text and calling `AppendLine` for every line.
+
+Not every case is faster than before: [From a StringBuilder Wrapper to a Low-Allocation Builder](https://github.com/dailydevops/codebuilder/blob/main/docs/performance.md) has all results, explains how they were measured and describes the limits.
+
+To get the most out of it:
+
+- **Finish with `ToStringAndClear()`**, so that the next builder can reuse the array. This matters most for many small builders: on .NET 10, they take 87 % less time than with `ToString()`. With `ToString()`, they need about 2.5 times the time of version 1.3.0 there. On .NET Framework 4.8, they take 14 % less time than with `ToString()`.
+- **Set the initial capacity** if you know the size roughly. The default is room for 256 characters, and every growth copies the text.
+- **Use `AppendInterpolated`, `AppendLineInterpolated` and `AppendLines($"...")`** instead of `Append($"...")`. Strings, `int` and `long` without a format need no temporary string on any runtime. Other values, such as `{number:X8}`, a `Guid` or an `int?`, still need one in the .NET Standard builds.
+- **Prefer `EnterScope()` to `Scope()`**, which allocates an object per block.
 
 ## 🏗️ Real-World Examples
 
 ### Class Generation
 
 ```csharp
-public string GenerateClass(string className, List<Property> properties)
+public static string GenerateClass(string className, params (string Type, string Name)[] properties)
 {
     var builder = new CSharpCodeBuilder();
-    
-    builder.AppendLine("using System;")
-           .AppendLine()
-           .AppendXmlDocSummary($"Represents a {className} entity.")
-           .AppendFormat(CultureInfo.InvariantCulture, "public class {0}", className)
-           .AppendLine()
-           .Append("{");
-    
-    foreach (var property in properties)
+
+    builder
+        .AppendLine("using System;")
+        .AppendLine()
+        .AppendXmlDocSummary($"Represents a {className} entity.")
+        .AppendLineInterpolated($"public class {className}");
+
+    using (builder.EnterScope())
     {
-        builder.AppendXmlDocSummary($"Gets or sets the {property.Name}.")
-               .AppendFormat(CultureInfo.InvariantCulture, 
-                    "public {0} {1} {{ get; set; }}", 
-                    property.Type, property.Name)
-               .AppendLine()
-               .AppendLine();
+        foreach (var (type, name) in properties)
+        {
+            builder.AppendLineInterpolated($"public {type} {name} {{ get; set; }}");
+        }
     }
-    
-    builder.Append("}");
-    
-    return builder.ToString();
+
+    return builder.ToStringAndClear();
+}
+```
+
+**Output** of `GenerateClass("Customer", ("Guid", "Id"), ("string", "Name"))`:
+```csharp
+using System;
+
+/// <summary>
+/// Represents a Customer entity.
+/// </summary>
+public class Customer
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; }
 }
 ```
 
 ### Method Generation with Conditions
 
 ```csharp
-public string GenerateMethod(string methodName, bool isAsync, bool isPublic, List<Parameter> parameters)
+public static string GenerateMethod(
+    string methodName,
+    bool isAsync,
+    bool isPublic,
+    params (string Type, string Name)[] parameters
+)
 {
     var builder = new CSharpCodeBuilder();
-    
-    builder.AppendXmlDocSummary($"Executes the {methodName} operation.")
-           .AppendIf(isPublic, "public ")
-           .AppendIf(isAsync, "async Task")
-           .AppendIf(!isAsync, "void")
-           .Append($" {methodName}(");
-    
-    for (int i = 0; i < parameters.Count; i++)
+
+    builder
+        .AppendXmlDocSummary($"Executes the {methodName} operation.")
+        .AppendIf(isPublic, "public ")
+        .Append(isAsync ? "async Task" : "void")
+        .AppendInterpolated($" {methodName}(");
+
+    for (var i = 0; i < parameters.Length; i++)
     {
-        var param = parameters[i];
-        builder.Append($"{param.Type} {param.Name}");
-        
-        if (i < parameters.Count - 1)
-            builder.Append(", ");
+        var (type, name) = parameters[i];
+        builder.AppendIf(i > 0, ", ").AppendInterpolated($"{type} {name}");
     }
-    
-    builder.AppendLine(")")
-           .Append("{")
-           .AppendLineIf(isAsync, "await Task.CompletedTask;")
-           .AppendLine("// Implementation here")
-           .Append("}");
-    
-    return builder.ToString();
+
+    using (builder.EnterScopeLine(")"))
+    {
+        builder.AppendLineIf(isAsync, "await Task.CompletedTask;").AppendLine("// Implementation here");
+    }
+
+    return builder.ToStringAndClear();
 }
 ```
 
-### Interface Generation
-
+**Output** of `GenerateMethod("Save", true, true, ("string", "path"), ("bool", "overwrite"))`:
 ```csharp
-public string GenerateInterface(string interfaceName, List<MethodSignature> methods)
+/// <summary>
+/// Executes the Save operation.
+/// </summary>
+public async Task Save(string path, bool overwrite)
 {
-    var builder = new CSharpCodeBuilder();
-    
-    builder.AppendXmlDocSummary($"Defines the contract for {interfaceName}.")
-           .AppendFormat(CultureInfo.InvariantCulture, "public interface {0}", interfaceName)
-           .AppendLine()
-           .Append("{");
-    
-    foreach (var method in methods)
-    {
-        builder.AppendXmlDocSummary(method.Description);
-        
-        foreach (var param in method.Parameters)
-        {
-            builder.AppendXmlDocParam(param.Name, param.Description);
-        }
-        
-        if (!string.IsNullOrEmpty(method.ReturnDescription))
-        {
-            builder.AppendXmlDocReturns(method.ReturnDescription);
-        }
-        
-        builder.AppendFormat(CultureInfo.InvariantCulture,
-                "{0} {1}({2});",
-                method.ReturnType,
-                method.Name,
-                string.Join(", ", method.Parameters.Select(p => $"{p.Type} {p.Name}")))
-               .AppendLine()
-               .AppendLine();
-    }
-    
-    builder.Append("}");
-    
-    return builder.ToString();
+    await Task.CompletedTask;
+    // Implementation here
 }
 ```
 
 ## 📚 API Reference
+
+### Constructors
+
+| Constructor | Description |
+|-------------|-------------|
+| `CSharpCodeBuilder()` | Creates a builder with room for 256 characters |
+| `CSharpCodeBuilder(int)` | Creates a builder with at least the specified capacity |
 
 ### Core Methods
 
@@ -416,7 +466,7 @@ public string GenerateInterface(string interfaceName, List<MethodSignature> meth
 |--------|-------------|
 | `Append(string)` | Appends a string to the builder |
 | `Append(string, int, int)` | Appends a substring starting at specified index with specified count |
-| `Append(bool)` | Appends the string representation of a Boolean value |
+| `Append(bool)` | Appends `true` or `false` |
 | `Append(char)` | Appends a character to the builder |
 | `Append(char, int)` | Appends a character repeated the specified number of times |
 | `Append(int)` / `Append(long)` | Appends the decimal digits of an integer, independent of the culture |
@@ -443,7 +493,7 @@ public string GenerateInterface(string interfaceName, List<MethodSignature> meth
 | `AppendLine(char*, int)` | Appends unsafe pointer characters followed by a line terminator |
 | `AppendLines(string)` | Appends a text with several lines, each with the current indentation, followed by a line terminator |
 | `Insert(int, string)` | Inserts a string unchanged at the specified position, for example a header in front of the content |
-| `Clear()` | Removes all content from the builder |
+| `Clear()` | Removes all content and resets the indentation; the capacity is kept |
 | `EnsureCapacity(int)` | Ensures the builder has at least the specified capacity |
 | `CopyTo(char[])` | Copies the content to an existing array without creating a string, for example for a second pass over the text |
 | `ToString()` | Returns the built string |
@@ -529,11 +579,6 @@ Available on all target frameworks, with C# 10 or later. Set `LangVersion` in pr
 | `AppendLines($"...")` | Appends an interpolated string with several lines, each with the current indentation, followed by a line terminator |
 | `AppendText($"...")` | Like `AppendLines($"...")`, but leaves the last line open |
 
-```csharp
-var typeName = "string";
-builder.AppendLineInterpolated($"public {typeName} Name {{ get; set; }}");
-```
-
 Values are formatted with the invariant culture.
 
 ### XML Documentation Methods
@@ -567,25 +612,8 @@ Values are formatted with the invariant culture.
 |--------|-------------|
 | `Scope()` | Appends `{` and increases the indentation; disposing the result appends `}` |
 | `ScopeLine(string)` | Appends a line of text, then opens a scope like `Scope()` |
-| `EnterScope()` | Same output as `Scope()`, but returns a stack-only struct instead of allocating a handler |
-| `EnterScopeLine(string)` | Same output as `ScopeLine(string)`, but returns a stack-only struct instead of allocating a handler |
-
-```csharp
-var builder = new CSharpCodeBuilder();
-
-using (builder.ScopeLine("public class MyClass"))
-{
-    builder.AppendLine("public string Name { get; set; }");
-}
-```
-
-**Output:**
-```csharp
-public class MyClass
-{
-    public string Name { get; set; }
-}
-```
+| `EnterScope()` | Same output as `Scope()`, but returns the stack-only struct `CSharpCodeBuilderScope` instead of allocating an object |
+| `EnterScopeLine(string)` | Same output as `ScopeLine(string)`, but returns the same struct as `EnterScope()` |
 
 `EnterScope()` and `EnterScopeLine(string)` return a `ref struct`: use them directly in a `using` statement (C# 8 or later) and do not dispose a copy of the scope in addition to the original. Use `Scope()` and `ScopeLine(string)` if the scope has to live across an `await` or `yield`.
 
@@ -599,11 +627,11 @@ The indentation level changes automatically when you append `{`, `}`, `[` or `]`
 
 ## 🤝 Contributing
 
-Contributions are welcome! Please feel free to submit issues, feature requests, or pull requests.
+Contributions are welcome! Please read the [Contributing Guidelines](https://github.com/dailydevops/codebuilder/blob/main/CONTRIBUTING.md) before you submit a pull request. Report bugs and request features on [GitHub Issues](https://github.com/dailydevops/codebuilder/issues).
 
 ## 🔗 Related Packages
 
-This package is part of the **NetEvolve** ecosystem of .NET extensions and utilities. Check out other packages in the NetEvolve family for additional functionality.
+This package is part of the **NetEvolve** family of .NET packages. The others are on [nuget.org](https://www.nuget.org/packages?q=NetEvolve).
 
 ---
 
