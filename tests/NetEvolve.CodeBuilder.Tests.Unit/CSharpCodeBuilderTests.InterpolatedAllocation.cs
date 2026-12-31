@@ -8,6 +8,9 @@ public partial class CSharpCodeBuilderTests
 {
 #if !TESTS_NETSTANDARD_BUILD // netstandard2.0 has no ISpanFormattable: these values are formatted as strings.
     [Test]
+#if DEBUG
+    [Skip("Unoptimized code boxes value types.")]
+#endif
     public async Task AppendInterpolated_SpanFormattable_Should_NotAllocate()
     {
         var builder = new CSharpCodeBuilder(1 << 20);
@@ -21,6 +24,9 @@ public partial class CSharpCodeBuilderTests
 #endif
 
     [Test]
+#if DEBUG && !TESTS_NETSTANDARD_BUILD
+    [Skip("Unoptimized code boxes value types.")]
+#endif
     public async Task AppendInterpolated_IntegersAndAlignedStrings_Should_NotAllocate()
     {
         var builder = new CSharpCodeBuilder(1 << 20);
@@ -36,6 +42,9 @@ public partial class CSharpCodeBuilderTests
 
 #if !TESTS_NETSTANDARD_BUILD
     [Test]
+#if DEBUG
+    [Skip("Unoptimized code boxes value types.")]
+#endif
     public async Task AppendInterpolated_NullableValues_Should_NotAllocate()
     {
         var builder = new CSharpCodeBuilder(1 << 20);

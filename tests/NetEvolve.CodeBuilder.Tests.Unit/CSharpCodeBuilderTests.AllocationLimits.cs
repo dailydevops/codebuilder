@@ -60,6 +60,9 @@ public partial class CSharpCodeBuilderTests
     // Only this build formats these values itself. The .NET 8 and later formatting boxes them until it is optimized.
 #if TESTS_NETSTANDARD_BUILD
     [Test]
+#if DEBUG && NETFRAMEWORK
+    [Skip("Unoptimized code boxes value types.")]
+#endif
     public async Task AppendInterpolated_Primitives_Should_NotAllocate()
     {
         var builder = new CSharpCodeBuilder(1 << 20);
