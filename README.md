@@ -441,11 +441,19 @@ public string GenerateInterface(string interfaceName, List<MethodSignature> meth
 | Method | Description |
 |--------|-------------|
 | `AppendFormat(string, object)` | Appends formatted string with single argument |
+| `AppendFormat(string, object, object)` | Appends formatted string with two arguments |
+| `AppendFormat(string, object, object, object)` | Appends formatted string with three arguments |
 | `AppendFormat(string, params object[])` | Appends formatted string with multiple arguments |
+| `AppendFormat(IFormatProvider, string, object, object)` | Appends formatted string with two arguments and format provider |
+| `AppendFormat(IFormatProvider, string, object, object, object)` | Appends formatted string with three arguments and format provider |
 | `AppendFormat(IFormatProvider, string, params object[])` | Appends formatted string with multiple arguments and format provider |
 | `AppendFormat(FormattableString)` | Appends a formattable string |
 | `AppendLineFormat(string, object)` | Appends formatted string with single argument followed by a line terminator |
+| `AppendLineFormat(string, object, object)` | Appends formatted string with two arguments followed by a line terminator |
+| `AppendLineFormat(string, object, object, object)` | Appends formatted string with three arguments followed by a line terminator |
 | `AppendLineFormat(string, params object[])` | Appends formatted string with multiple arguments followed by a line terminator |
+| `AppendLineFormat(IFormatProvider, string, object, object)` | Appends formatted string with two arguments and format provider followed by a line terminator |
+| `AppendLineFormat(IFormatProvider, string, object, object, object)` | Appends formatted string with three arguments and format provider followed by a line terminator |
 | `AppendLineFormat(IFormatProvider, string, params object[])` | Appends formatted string with format provider followed by a line terminator |
 | `AppendLineFormat(FormattableString)` | Appends a formattable string followed by a line terminator |
 
