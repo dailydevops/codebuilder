@@ -466,6 +466,15 @@ public partial class CodeBuilderBase
     {
         if (count > 16)
         {
+#if !NET // .NET copies this length with the block copy as fast; .NET Framework does not.
+            if (count <= 32)
+            {
+                *(Block16*)target = *(Block16*)source;
+                *(Block16*)(target + count - 16) = *(Block16*)(source + count - 16);
+                return;
+            }
+#endif
+
             var bytes = (long)count * sizeof(char);
             Buffer.MemoryCopy(source, target, bytes, bytes);
         }
@@ -491,6 +500,13 @@ public partial class CodeBuilderBase
     }
 
     // Fixed buffers have the alignment of a character, so these copies are valid at every position.
+#if !NET
+    private unsafe struct Block16
+    {
+        public fixed char Values[16];
+    }
+#endif
+
     private unsafe struct Block8
     {
         public fixed char Values[8];
