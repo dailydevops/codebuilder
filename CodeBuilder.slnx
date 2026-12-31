@@ -15,6 +15,9 @@
     <File Path="README.md" />
     <File Path="testEnvironments.json" />
   </Folder>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/NetEvolve.CodeBuilder.Benchmarks/NetEvolve.CodeBuilder.Benchmarks.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/NetEvolve.CodeBuilder/NetEvolve.CodeBuilder.csproj" />
   </Folder>

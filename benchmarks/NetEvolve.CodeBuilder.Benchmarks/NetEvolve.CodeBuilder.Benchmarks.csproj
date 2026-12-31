@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net10.0</TargetFrameworks>
+    <TargetFrameworks Condition=" $([MSBuild]::IsOSPlatform('Windows')) ">$(TargetFrameworks);net48</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- Benchmark classes have to be public and benchmarks cannot be static; the other rules ask for overloads that .NET Framework or 1.3.0 does not have. -->
+    <NoWarn>$(NoWarn);CA1515;CA1822;CA1305;CA1307;CA1850</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="BenchmarkDotNet" />
+  </ItemGroup>
+  <ItemGroup Condition=" '$(CodeBuilderVersion)' == '' ">
+    <ProjectReference Include="..\..\src\NetEvolve.CodeBuilder\NetEvolve.CodeBuilder.csproj" />
+  </ItemGroup>
+  <!-- BenchmarkDotNet builds the baseline with this property. The entry point and the new API need the current code. -->
+  <PropertyGroup Condition=" '$(CodeBuilderVersion)' != '' ">
+    <OutputType>Library</OutputType>
+  </PropertyGroup>
+  <ItemGroup Condition=" '$(CodeBuilderVersion)' != '' ">
+    <PackageReference Include="NetEvolve.CodeBuilder" VersionOverride="[$(CodeBuilderVersion)]" />
+    <Compile Remove="Program.cs;NewApiBenchmarks.cs" />
+  </ItemGroup>
+</Project>
