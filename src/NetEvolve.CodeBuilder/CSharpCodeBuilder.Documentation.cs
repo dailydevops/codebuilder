@@ -5,7 +5,8 @@ using System.Runtime.CompilerServices;
 
 public partial class CSharpCodeBuilder
 {
-    private static readonly char[] _lineBreaks = ['\r', '\n'];
+    // C# ends a single-line comment at each of these characters.
+    private static readonly char[] _lineTerminators = ['\r', '\n', '\u0085', '\u2028', '\u2029'];
 
     /// <summary>
     /// Appends a single-line XML documentation comment.
@@ -451,16 +452,33 @@ public partial class CSharpCodeBuilder
     // Appends text without the brace and line break handling of Append(string), and prefixes every further line with "/// ".
     private CSharpCodeBuilder AppendDocText(string? text)
     {
-        // C# also ends a single-line comment at these characters, so text containing them would compile as code.
-        var value = text!.Replace('\u0085', ' ').Replace('\u2028', ' ').Replace('\u2029', ' ');
-        var start = 0;
-        int end;
+        var end = text!.IndexOfAny(_lineTerminators);
+        return end < 0 ? Append(text, 0, text.Length) : AppendDocLines(text, end);
+    }
 
-        while ((end = value.IndexOfAny(_lineBreaks, start)) >= 0)
+    // Kept apart from AppendDocText, so that text without line terminators, the normal case, takes a short path.
+    private CSharpCodeBuilder AppendDocLines(string value, int end)
+    {
+        var start = 0;
+
+        do
         {
-            _ = Append(value, start, end - start).AppendLine().Append("/// ");
-            start = end + (value[end] == '\r' && end + 1 < value.Length && value[end + 1] == '\n' ? 2 : 1);
-        }
+            _ = Append(value, start, end - start);
+            start = end + 1;
+
+            if (value[end] is not ('\r' or '\n'))
+            {
+                // A space, because the text after a Unicode line terminator would compile as code.
+                _ = Append(' ');
+                continue;
+            }
+
+            _ = AppendLine().Append("/// ");
+            if (value[end] == '\r' && start < value.Length && value[start] == '\n')
+            {
+                start++;
+            }
+        } while ((end = value.IndexOfAny(_lineTerminators, start)) >= 0);
 
         return Append(value, start, value.Length - start);
     }
