@@ -2,6 +2,7 @@ namespace NetEvolve.CodeBuilder.Tests.Unit;
 
 using System;
 using System.Globalization;
+using System.Text;
 using System.Threading.Tasks;
 
 public partial class CSharpCodeBuilderTests
@@ -66,6 +67,55 @@ public partial class CSharpCodeBuilderTests
         _ = builder.Append('{').Append(1).AppendLine(2L).Append(-3);
 
         _ = await Assert.That(builder.ToString()).IsEqualTo("{\n    12\n    -3");
+    }
+
+    [Test]
+    public async Task Append_IntegerAroundPowersOfTen_Should_MatchInvariantString()
+    {
+        var builder = new CSharpCodeBuilder();
+        var expected = new StringBuilder();
+
+        for (var power = 1L; ; power *= 10)
+        {
+            foreach (var value in new[] { power - 1, power, 1 - power, -power })
+            {
+                _ = builder.Append(value).AppendInterpolated($"|{value}|");
+                _ = expected.Append(value.ToString(CultureInfo.InvariantCulture)).Append('|');
+                _ = expected.Append(value.ToString(CultureInfo.InvariantCulture)).Append('|');
+            }
+
+            if (power == 1_000_000_000_000_000_000L)
+            {
+                break;
+            }
+        }
+
+        _ = await Assert.That(builder.ToString()).IsEqualTo(expected.ToString());
+    }
+
+    [Test]
+    [Arguments(0L)]
+    [Arguments(-12345L)]
+    [Arguments(long.MaxValue)]
+    [Arguments(long.MinValue)]
+    public async Task Append_Integer_WithLittleSpace_Should_KeepContent(long value)
+    {
+        var text = value.ToString(CultureInfo.InvariantCulture);
+
+        for (var free = 0; free <= 25; free++)
+        {
+            var midLine = new CSharpCodeBuilder(64);
+            var content = new string('x', midLine.Capacity - free);
+            _ = midLine.Append(content).Append(value).Append('y');
+
+            var lineStart = new CSharpCodeBuilder(64) { NewLine = "\n" };
+            lineStart.IncrementIndent();
+            var line = new string('x', lineStart.Capacity - free - 5);
+            _ = lineStart.Append(line).AppendLine().AppendInterpolated($"{value}y");
+
+            _ = await Assert.That(midLine.ToString()).IsEqualTo(content + text + "y");
+            _ = await Assert.That(lineStart.ToString()).IsEqualTo("    " + line + "\n    " + text + "y");
+        }
     }
 
     [Test]
