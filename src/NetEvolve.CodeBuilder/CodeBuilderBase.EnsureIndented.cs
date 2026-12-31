@@ -62,6 +62,7 @@ public partial class CodeBuilderBase
     /// Records whether the appended text ends with a line break, so that the next append is indented.
     /// </summary>
     /// <param name="lastChar">The last character of the appended text.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)] // The JIT of .NET Framework does not inline it on its own.
     private protected void TrackLineBreak(char lastChar) => _isNewline = lastChar is '\r' or '\n';
 
     /// <summary>
