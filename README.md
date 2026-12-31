@@ -281,6 +281,8 @@ public string Name { get; }
 
 `AppendFormat` writes items like `{0}` and `{0,-10}` with strings, `int` or `long` directly into the builder. Format specifiers like `{0:X8}` and other argument types go through a separate buffer.
 
+With C# 13 or later, `AppendFormat($"...")` and `AppendLineFormat($"...")` take the `FormattableString` overload, which formats with the invariant culture. Older compilers treat the finished text as a format string, unless you cast it to `FormattableString`.
+
 #### XML Documentation Generation
 
 ```csharp

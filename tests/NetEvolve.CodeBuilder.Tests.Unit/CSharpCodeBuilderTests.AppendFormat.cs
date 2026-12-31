@@ -3,6 +3,7 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using TUnit.Core.Executors;
 
 public partial class CSharpCodeBuilderTests
 {
@@ -688,5 +689,53 @@ public partial class CSharpCodeBuilderTests
 
         var allocated = MeasureAllocatedBytes(() => builder.AppendFormat(formattable));
         _ = await Assert.That(allocated).IsEqualTo(0L);
+    }
+
+    [Test]
+    [Culture("de-DE")]
+    public async Task AppendFormat_InterpolatedString_Should_Bind_To_FormattableString()
+    {
+        var builder = new CSharpCodeBuilder(10);
+        var value = 1.5;
+        var name = "Name";
+        var braces = "{0}";
+
+        _ = builder
+            .AppendFormat($"x={value};")
+            .AppendFormat($" class {name} {{ get; }}")
+            .AppendFormat($" {braces}")
+            .AppendFormat($" {{}}");
+
+        _ = await Assert.That(builder.ToString()).IsEqualTo("x=1.5; class Name { get; } {0} {}");
+    }
+
+    [Test]
+    [Culture("de-DE")]
+    public async Task AppendLineFormat_InterpolatedString_Should_Bind_To_FormattableString()
+    {
+        var builder = new CSharpCodeBuilder(10);
+        var value = 1.5;
+
+        _ = builder.AppendLineFormat($"{{x={value}}}");
+
+        _ = await Assert.That(builder.ToString()).IsEqualTo("{x=1.5}" + Environment.NewLine);
+    }
+
+    [Test]
+    public async Task AppendFormat_String_Should_Still_Be_Parsed_As_Format()
+    {
+        var builder = new CSharpCodeBuilder(10);
+        var type = "int";
+        var constantFormat = "{{x}}";
+        var format = type + " {0};";
+
+        _ = builder
+            .AppendFormat("{{a}}")
+            .AppendFormat(constantFormat)
+            .AppendFormat(format, "a")
+            .AppendFormat($"{type} {{0}} {{1}};", "b", "c")
+            .AppendLineFormat($"{type} {{0}};", "d");
+
+        _ = await Assert.That(builder.ToString()).IsEqualTo("{a}{x}int a;int b c;int d;" + Environment.NewLine);
     }
 }
