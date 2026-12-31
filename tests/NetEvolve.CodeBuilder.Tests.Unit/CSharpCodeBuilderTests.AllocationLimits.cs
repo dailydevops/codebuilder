@@ -57,6 +57,24 @@ public partial class CSharpCodeBuilderTests
         }
     }
 
+    // Only this build formats these values itself. The .NET 8 and later formatting boxes them until it is optimized.
+#if TESTS_NETSTANDARD_BUILD
+    [Test]
+    public async Task AppendInterpolated_Primitives_Should_NotAllocate()
+    {
+        var builder = new CSharpCodeBuilder(1 << 20);
+        var (flag, letter, small) = (true, 'a', (byte)200);
+        var (s, us, ui, ul, i) = ((short)-12345, (ushort)54321, uint.MaxValue, ulong.MaxValue, int.MinValue);
+
+        var allocated = MeasureAllocatedBytes(() =>
+            builder
+                .AppendInterpolated($"{flag}{letter}{small}{s}{us}{ui}{ul}{letter, 3}{ul, 25}{i, -14}")
+                .AppendText($"{flag}{letter}{small}{s}{us}{ui}{ul}{letter, 3}{ul, 25}{i, -14}")
+        );
+        _ = await Assert.That(allocated).IsEqualTo(0L);
+    }
+#endif
+
     [Test]
     public async Task AppendInterpolated_ToStringValueLargerThanStackBuffer_Should_Format_Once()
     {
