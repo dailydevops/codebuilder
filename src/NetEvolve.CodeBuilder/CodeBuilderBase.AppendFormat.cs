@@ -160,7 +160,9 @@ public partial class CodeBuilderBase
     /// <returns>The position after the item, or <c>-1</c>, if the general formatting has to handle the call.</returns>
     private int WriteItem(IFormatProvider? provider, string format, ref int index, object? arg, int position)
     {
-        if (!TryReadAlignment(format, ref index, out var alignment))
+        // Without an alignment, the parser is not needed, and the first call does not have to compile it.
+        var alignment = 0;
+        if (format[index] != '}' && !TryReadAlignment(format, ref index, out alignment))
         {
             return -1;
         }
