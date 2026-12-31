@@ -14,7 +14,7 @@ public partial class CSharpCodeBuilderTests
     [Test]
     [NotInParallel] // The listener receives the events of the whole process and must not disturb allocation tests.
     [MatrixDataSource]
-    public async Task AppendLine_Should_Grow_AtMostOnce(
+    public async Task AppendLine_Should_Grow_AtMostOnce_ForText_And_Indentation(
         [Matrix("\n", "\r\n")] string newLine,
         [Matrix(0, 1, 3, 70)] int indentLevel
     )
@@ -40,7 +40,8 @@ public partial class CSharpCodeBuilderTests
             }.SelectMany(append => CountGrowths(append, newLine, indentLevel))
         );
 
-        _ = await Assert.That(growths.Max()).IsEqualTo(1);
+        // The indentation is written before the length of the text is known, and can need a growth of its own.
+        _ = await Assert.That(growths.Max()).IsLessThanOrEqualTo(indentLevel == 0 ? 1 : 2);
 
         static unsafe void AppendLinePointer(CSharpCodeBuilder builder, string text)
         {

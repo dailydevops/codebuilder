@@ -232,18 +232,8 @@ public partial class CodeBuilderBase
         // Empty lines are not indented, so there are at most as many indented lines as other characters.
         var lineBreaks = CountLineBreaks(text);
         var indentedLines = Math.Min(lineBreaks + 1L, text.Length - lineBreaks);
-        ReserveIndentedLines(text.Length + (lineBreaks * (_newLine.Length - 1L)), indentedLines);
-    }
-
-    /// <summary>
-    /// Makes room for text and the indentation of its lines.
-    /// </summary>
-    /// <param name="textLength">The length of the text without the indentation.</param>
-    /// <param name="indentedLines">The number of lines to indent.</param>
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private void ReserveIndentedLines(long textLength, long indentedLines)
-    {
-        var count = textLength + (indentedLines * (UseTabs ? _indentLevel : _indentLevel * 4L));
+        var indentation = indentedLines * (UseTabs ? _indentLevel : _indentLevel * 4L);
+        var count = text.Length + (lineBreaks * (_newLine.Length - 1L)) + indentation;
         if (count > _buffer.Length - _length)
         {
             GrowForHint(count);
