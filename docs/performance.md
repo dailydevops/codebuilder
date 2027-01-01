@@ -6,50 +6,49 @@ It is written for developers who use the package, many of them in source generat
 
 ## Result
 
-Compared with 1.3.0, the current version is faster in most of the measured scenarios, but not in all of them. Two are clearly slower on one of the runtimes, and two allocate more memory.
+Version 2.0 was measured against 1.3.0. Where the difference is larger than the noise, 2.0 is faster in the benchmark scenarios. It loses in two places: some texts allocate more if they end with `ToString()`, and XML documentation with long lines takes longer.
 
-Runtime, as the time of the current version divided by the time of 1.3.0. Below 1.00 is faster:
+Runtime, as the time of 2.0 divided by the time of 1.3.0. Below 1.00 is faster. The ratio is the median of three processes, with their range in parentheses:
 
 | Scenario | .NET 10 | Control | .NET Framework 4.8 | Control |
 |---|---:|---:|---:|---:|
-| Class with 10 properties and 10 methods | 0.81 | 0.99-1.02 | 0.86 | 1.01-1.01 |
-| Large file, 525,711 characters | 0.59 | 1.02-1.07 | 0.97 | 0.99-1.01 |
-| 100 plain lines | **1.12** | 0.97-1.07 | 0.72 | 1.01-1.03 |
-| 100 interpolated lines | 0.92 | 0.99-1.02 | not in 1.3.0 | |
-| 100 lines with `AppendLineFormat` | 0.97 | 1.00-1.02 | 0.68 | 0.98-0.99 |
-| 20 XML documentation blocks | 0.71 | 0.96-1.01 | **1.33** | 0.99-0.99 |
-| 100 small builders, one after the other | **2.47** | 0.97-1.02 | 0.73 | 1.00-1.00 |
+| Class with 10 properties and 10 methods | 0.85 (0.80-0.85) | 0.97-1.02 | 0.63 (0.59-0.64) | 1.01-1.01 |
+| Large file, 525,711 characters | 0.55 (0.25-0.75) | 1.00-1.01 | 0.80 (0.80-0.86) | 0.99-1.00 |
+| 100 plain lines | 1.17 (1.02-1.17) | 0.91-1.14 | 0.71 (0.69-0.71) | 1.01-1.02 |
+| 100 interpolated lines | 0.84 (0.82-0.86) | 0.99-1.01 | not in 1.3.0 | |
+| 100 lines with `AppendLineFormat` | 0.97 (0.95-0.99) | 0.99-1.02 | 0.65 (0.65-0.65) | 0.99-1.00 |
+| 20 XML documentation blocks | 0.98 (0.92-0.99) | 0.95-1.06 | 0.68 (0.68-0.69) | 1.02-1.04 |
+| 100 small builders, one after the other | 0.50 (0.48-0.50) | 0.95-1.00 | 0.45 (0.44-0.45) | 1.01-1.01 |
 
-Allocated memory, 1.3.0 -> current:
+Allocated memory, 1.3.0 -> 2.0:
 
 | Scenario | .NET 10 | .NET Framework 4.8 |
 |---|---:|---:|
 | Class with 10 properties and 10 methods | 27.66 -> 27.17 KB | 27.75 -> 27.25 KB |
-| Large file, 525,711 characters | **2,110.84 -> 3,140.66 KB** | **2,114.52 -> 3,138.89 KB** |
+| Large file, 525,711 characters | **2,110.84 -> 3,139.88 KB** | **2,114.52 -> 3,138.96 KB** |
 | 100 plain lines | **24.16 -> 27.30 KB** | **24.23 -> 27.38 KB** |
 | 100 interpolated lines | 27.66 -> 27.00 KB | not in 1.3.0 |
 | 100 lines with `AppendLineFormat` | 22.52 -> 17.24 KB | 25.72 -> 17.31 KB |
 | 20 XML documentation blocks | 28.20 -> 26.61 KB | 28.46 -> 26.68 KB |
 | 100 small builders, one after the other | 117.21 -> 86.74 KB | 118.34 -> 87.78 KB |
 
-Bold values are worse than in 1.3.0. The *control* compares 1.3.0 with a copy of itself and shows how much the measurement varies (range of three processes). Two values are not a clear difference: `AppendLineFormat` on .NET 10 and the large file on .NET Framework.
+Bold values are worse than in 1.3.0. The *control* compares 1.3.0 with a copy of itself and shows how much the measurement varies (range of three processes). On .NET 10, three results are not a clear difference: the plain lines, `AppendLineFormat` and the XML documentation are within or close to the control. The large file varies strongly between the processes on .NET 10; only the direction is certain.
 
-**Where the current version loses:**
+**Where 2.0 loses:**
 
-* **Many small builders with `ToString()` took 2.47 times as long on .NET 10** when these tables were measured. `ToString()` does not give the memory of the builder back, so the next builder searched the shared pool without success. Since then, arrays of 256 characters no longer come from the shared pool, which removes this search ([#698](https://github.com/dailydevops/codebuilder/issues/698)). The tables still show the state before that change.
-* **XML documentation takes 1.33 times as long on .NET Framework 4.8.** The builder now searches every text for line breaks, which 1.3.0 did not do. Without the search, text with several lines breaks out of the comment. The search was what cost the time ([#699](https://github.com/dailydevops/codebuilder/issues/699)). It has been [made faster](https://github.com/dailydevops/codebuilder/pull/708) after these tables were measured: on .NET Framework 4.8, this scenario now takes 0.52 of the time it took before the change, and 0.66 of the time of 1.3.0 in a separate measurement. Lines of 190 characters are still slower than in 1.3.0, with 1.68 times the time.
-* **The large file and the plain lines allocate more**, on both runtimes. The arrays of the pool have fixed sizes, each twice as large as the one before. With `ToString()`, the last one is lost together with its unused part ([#698](https://github.com/dailydevops/codebuilder/issues/698)).
-* **Plain lines take about 1.12 times as long on .NET 10.** The control reaches 1.07, so the size of this loss is uncertain.
+* **The large file and the plain lines allocate more**, on both runtimes, 1.49 and 1.13 times. The arrays of the pool have fixed sizes, each twice as large as the one before. With `ToString()`, the last one is lost together with its unused part ([#698](https://github.com/dailydevops/codebuilder/issues/698)). `ToStringAndClear()` gives it back.
+* **XML documentation with long lines takes longer.** 20 summaries with a line of 190 characters, measured with the `netstandard2.0` build of both versions, took 1.39 times as long on .NET Framework 4.8 (control 0.98-0.99) and 1.13 to 1.18 times on .NET 10 (control 0.97-0.97). The builder now searches every text for line breaks, which 1.3.0 did not do. Without the search, text with several lines breaks out of the comment ([#699](https://github.com/dailydevops/codebuilder/issues/699)).
+* **Plain lines on .NET 10** may take longer. The median is 1.17, but the control reaches 1.14.
 
-All scenarios above end with `ToString()`, because 1.3.0 has nothing else. The next table shows what the newer methods add. Both sides use the current version:
+All scenarios above end with `ToString()`, because 1.3.0 has nothing else. The next table shows what the newer methods add. Both sides use 2.0:
 
 | Before -> now | Time, .NET 10 | Time, .NET Framework 4.8 | Allocated, .NET 10 | Allocated, .NET Framework 4.8 |
 |---|---:|---:|---:|---:|
-| `ToString()` -> `ToStringAndClear()`, 100 small builders | 0.13 | 0.86 | 100.80 -> 48.46 KB | 101.89 -> 49.39 KB |
-| Split the text and `AppendLine` -> `AppendLines($"...")` | 0.28 | 0.27 | 16.39 -> 4.83 KB | 33.68 -> 4.85 KB |
-| `Scope()` -> `EnterScope()`, 100 blocks | 0.77 | 0.90 | 6.72 -> 3.59 KB | 6.75 -> 3.61 KB |
+| `ToString()` -> `ToStringAndClear()`, 100 small builders | 0.71 | 0.89 | 100.80 -> 48.46 KB | 101.89 -> 49.39 KB |
+| Split the text and `AppendLine` -> `AppendLines($"...")` | 0.28 | 0.28 | 16.39 -> 4.83 KB | 33.69 -> 4.85 KB |
+| `Scope()` -> `EnterScope()`, 100 blocks | 0.77 | 0.88 | 6.72 -> 3.59 KB | 6.75 -> 3.61 KB |
 
-The small builders in this table write a different text than those in the first two tables, so the ratios cannot be combined. Their time ratio was also measured before the change described above; the difference in time is much smaller now.
+The controls of these three rows were between 0.99 and 1.01. The small builders in this table write a different text than those in the first two tables, so the ratios cannot be combined.
 
 ### Where These Numbers Come From
 
@@ -60,11 +59,12 @@ dotnet run -c Release -f net10.0 --project benchmarks/NetEvolve.CodeBuilder.Benc
 ```
 
 * **The allocations** come from this command.
-* **The runtime ratios do not.** The clock speed of the test machine, a notebook, changed so much that the times of BenchmarkDotNet were too inaccurate. The ratios come from a separate cross-check that runs the same scenarios, but alternates both versions in one process. Each ratio is the median of three processes. The code of the cross-check is not in the repository, but in the description of [#697](https://github.com/dailydevops/codebuilder/pull/697), together with the full results.
-* On a quiet machine with a stable clock, the command should reproduce the times as well.
+* **The runtime ratios do not.** The clock speed of the test machine, a notebook, changes so much that the times of BenchmarkDotNet are too inaccurate. The ratios come from a separate cross-check that runs the same scenarios, but alternates both versions in one process, pinned to one performance core. The code of the cross-check is not in the repository, but in the description of [#697](https://github.com/dailydevops/codebuilder/pull/697).
+* The long XML lines were measured the same way with a small separate program.
 
-Environment: Intel Core Ultra 7 155H, Windows 11 (10.0.26300), SDK 11.0.101, .NET 10.0.16 and .NET Framework 4.8 (4.8.10011.0), x64, Release, commit `d7c39a3` plus the benchmark project. Other programs were running. On .NET 10, the `net10.0` build was measured, on .NET Framework the `netstandard2.0` build. The `netstandard2.0` build on .NET 10, which a source generator can use, is not part of the tables.
+Environment: Intel Core Ultra 7 155H, Windows 11 (10.0.26300), SDK 11.0.101, .NET 10.0.16 and .NET Framework 4.8 (4.8.10011.0), x64, Release, commit `31cbef8` against the 1.3.0 package. Other programs were running. In the two large tables, the `net10.0` build was measured on .NET 10 and the `netstandard2.0` build on .NET Framework. The `netstandard2.0` build on .NET 10, which a source generator can use, is not part of these tables.
 
+[Changes Since 1.3.0](changes-since-1.3.0.md) lists what changed, [the migration guide](migration-2.0.md) what to check when upgrading, and [Structuring Code Generators for Performance](structuring-generators.md) has complete examples.
 ### Numbers in the Next Sections
 
 The numbers in the following sections come from the linked pull requests. Each one compares the state directly before a change with the state after it, unless stated otherwise. The starting points differ, so these numbers cannot be added up or compared with the tables above. A *ratio* is the time after the change divided by the time before, usually measured in CPU cycles: 0.40 means that 40 % of the time is left.
@@ -213,7 +213,7 @@ builder.AppendLine($"public {typeName} {memberName};"); // creates a temporary s
 builder.AppendLineInterpolated($"public {typeName} {memberName};"); // writes directly
 ```
 
-Strings, `int` and `long` without a format need no temporary string on any runtime. Other values, such as `{number:X8}`, a `Guid` or an `int?`, still need one in the .NET Standard builds.
+Strings and integers without a format need no temporary string on any runtime, also as nullable values such as `int?`. Other values, such as `{number:X8}`, a `Guid` or a `double`, still need one in the .NET Standard builds.
 
 **Use `AppendLines` for templates.** Every line gets the current indentation, also the lines inside a value.
 
@@ -254,7 +254,7 @@ ArrayPool<char>.Shared.Return(text);
 * **The text exists twice for a moment.** While the string is created, the array and the string are both in memory. While the buffer grows, the old and the new array are.
 * **The current array is only given back with `ToStringAndClear()`.** `Clear()` keeps it, and `ToString()` does not touch it. Code that was written for 1.3.0 and still calls `ToString()` can therefore allocate more than before.
 * **Only one array of 256 characters is kept per thread.** If several small builders are alive at the same time, for example nested ones, or if a builder is released on another thread than the one that creates the next one, `ToStringAndClear()` cannot always reuse an array, and a new one of 536 bytes is allocated.
-* **XML documentation with long lines is slower than in 1.3.0 on .NET Framework,** because 1.3.0 did not search for line breaks, see [Result](#result).
+* **XML documentation with long lines is slower than in 1.3.0,** because 1.3.0 did not search for line breaks, see [Result](#result).
 * **The array is not overwritten when it is given back.** Its content stays in the memory of the process until the array is used again. Keep this in mind if the text contains something secret.
 * **Very large text is not pooled on .NET Framework.** The pool there does not keep arrays with more than about one million characters, so they are allocated each time.
 * **The .NET Standard builds allocate more than the builds for .NET 8 and later,** because values such as `Guid` or `double` cannot write directly into the buffer there.
