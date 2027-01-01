@@ -13,26 +13,29 @@ public partial class CodeBuilderBase
     /// at the start of a new line (when <see cref="_isNewline"/> is <see langword="true"/>).
     /// </remarks>
     /// <param name="textLength">
-    /// The length of the text that follows, if it is known, so that one growth makes room for both.
+    /// The length of the text that follows, if it is known, so that one growth makes room for both, and a text that is
+    /// too long is rejected before the indentation is written.
     /// </param>
+    /// <param name="paramName">The parameter to name if the text is too long.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private protected void EnsureIndented(int textLength = 0)
+    private protected void EnsureIndented(int textLength = 0, string paramName = "count")
     {
         if (_isNewline)
         {
-            AppendIndentation(textLength);
+            AppendIndentation(textLength, paramName);
         }
     }
 
     // Separate method, so that only the check above is inlined into the callers.
-    private void AppendIndentation(int textLength)
+    private void AppendIndentation(int textLength, string paramName)
     {
         if (_indentLevel != 0)
         {
             var count = UseTabs ? _indentLevel : _indentLevel * 4;
             if (textLength > _buffer.Length - _length - count)
             {
-                GrowForHint((long)count + textLength);
+                // A sum beyond the limit becomes negative, which is rejected.
+                Grow(unchecked(count + textLength), paramName);
             }
 
             if (UseTabs)

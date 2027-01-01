@@ -24,7 +24,10 @@ public partial class CSharpCodeBuilder
     /// <param name="value">The character to append.</param>
     /// <param name="repeatCount">The number of times to repeat the character.</param>
     /// <returns>The current <see cref="CSharpCodeBuilder"/> instance to allow for method chaining.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="repeatCount"/> is less than zero.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// Thrown when <paramref name="repeatCount"/> is less than zero, or when the content would exceed the maximum length.
+    /// The builder is not changed in these cases.
+    /// </exception>
     public CSharpCodeBuilder Append(char value, int repeatCount)
     {
         ThrowIfNegative(repeatCount, nameof(repeatCount));
@@ -41,7 +44,7 @@ public partial class CSharpCodeBuilder
             return this;
         }
 
-        EnsureIndented();
+        EnsureIndented(repeatCount, nameof(repeatCount));
         AppendRepeated(value, repeatCount);
         return this;
     }
@@ -50,7 +53,7 @@ public partial class CSharpCodeBuilder
     {
         if (repeatCount != 0)
         {
-            EnsureIndented();
+            EnsureIndented(repeatCount, nameof(repeatCount));
             AppendRepeated(value, repeatCount);
             TrackLineBreak(value);
         }
