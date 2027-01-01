@@ -1303,8 +1303,9 @@ public partial class CSharpCodeBuilderTests
 
     private sealed class UpperCaseLines : List<string>, IEnumerable<string>
     {
+        // Not Select: NativeAOT uses a LINQ version that calls this enumerator again, without end.
         IEnumerator<string> IEnumerable<string>.GetEnumerator() =>
-            this.Select(line => line.ToUpperInvariant()).GetEnumerator();
+            ConvertAll(line => line.ToUpperInvariant()).GetEnumerator();
     }
 
     // Is its own enumerator, so that every measured byte comes from the builder.
