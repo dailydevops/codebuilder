@@ -18,6 +18,38 @@ public partial class CSharpCodeBuilderTests
     }
 
     [Test]
+    [Arguments("a\n", 'x', 0, false)]
+    [Arguments("a\r", 'x', 0, false)]
+    [Arguments("a\n", 'x', 1, false)]
+    [Arguments("a\n", 'x', 1, true)]
+    [Arguments("a\n", '\n', 1, false)]
+    [Arguments("", 'x', 1, false)]
+    public async Task Append_Char_ExceedingMaximumLength_Should_LeaveBuilderUnchanged(
+        string content,
+        char value,
+        int level,
+        bool useTabs
+    )
+    {
+        var builder = new CSharpCodeBuilder { NewLine = "\n", UseTabs = useTabs };
+        _ = builder.Append(content);
+        for (var i = 0; i < level; i++)
+        {
+            builder.IncrementIndent();
+        }
+
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => builder.Append(value, int.MaxValue));
+
+        _ = await Assert.That(exception.ParamName).IsEqualTo("repeatCount");
+        _ = await Assert.That(builder.ToString()).IsEqualTo(content);
+
+        // The next append still starts a line.
+        builder.IncrementIndent();
+        var indentation = useTabs ? new string('\t', level + 1) : new string(' ', (level + 1) * 4);
+        _ = await Assert.That(builder.Append("b").ToString()).IsEqualTo($"{content}{indentation}b");
+    }
+
+    [Test]
     public async Task Append_Memory_ThrowingMemoryManager_Should_LeaveBuilderUnchanged()
     {
         var builder = new CSharpCodeBuilder { NewLine = "\n" };

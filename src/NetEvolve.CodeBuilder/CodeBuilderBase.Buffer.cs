@@ -115,7 +115,7 @@ public partial class CodeBuilderBase
     [MethodImpl(MethodImplOptions.NoInlining)]
     private void GrowAndRepeat(char value, int count)
     {
-        Grow(count);
+        Grow(count, "repeatCount"); // The name in Append(char, int), the only public method with a count that gets here
         var length = _length;
         Fill(_buffer, length, count, value);
         _length = length + count;
@@ -392,7 +392,8 @@ public partial class CodeBuilderBase
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private void Grow(int count) => ReplaceBuffer(RentCopy(GetCapacityFor(count)));
+    private void Grow(int count, string paramName = "count") =>
+        ReplaceBuffer(RentCopy(GetCapacityFor(count, paramName)));
 
     /// <summary>
     /// Grows for text that is written behind the content, and keeps the part of it that is already in the buffer.
@@ -427,11 +428,13 @@ public partial class CodeBuilderBase
         _length = length + count;
     }
 
-    private int GetCapacityFor(int count)
+    private int GetCapacityFor(int count, string paramName = "count")
     {
         if (count < 0 || count > int.MaxValue - _length)
         {
-            throw new ArgumentOutOfRangeException(nameof(count), "The text exceeds the maximum length of the builder.");
+            // Without indentation to write, the caller has already marked the line as started.
+            _isNewline = _length == 0 || _buffer[_length - 1] is '\r' or '\n';
+            throw new ArgumentOutOfRangeException(paramName, "The text exceeds the maximum length of the builder.");
         }
 
         var doubled = (int)Math.Min((uint)_buffer.Length * 2, MaxDoubledCapacity);

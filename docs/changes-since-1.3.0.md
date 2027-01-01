@@ -49,6 +49,5 @@ The `StringBuilder` inside the builder was replaced by one `char[]` that is reus
 * **Where 2.0 is slower than 1.3.0** is shown in [performance.md](performance.md#result).
 * **`AppendText` and `AppendLines` with short values** became about 6 to 10 % (3 to 6 cycles per call) slower during development, mostly on .NET 10, and this was accepted ([#748](https://github.com/dailydevops/codebuilder/issues/748)). These methods do not exist in 1.3.0.
 * **Values with a format in interpolated strings,** such as `{number:X8}`, still need a temporary string in the .NET Standard builds.
-* **`Append(char, int)` beyond the maximum length** of about 2 billion characters leaves the indentation behind and names the parameter `count`.
 
 More limits are listed in [performance.md](performance.md#limits).

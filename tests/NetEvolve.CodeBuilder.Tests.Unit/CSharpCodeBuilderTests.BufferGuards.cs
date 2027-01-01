@@ -50,7 +50,7 @@ public partial class CSharpCodeBuilderTests
         )!;
         var builder = new CSharpCodeBuilder(1024);
 
-        var capacity = (int)method.Invoke(builder, [1])!;
+        var capacity = (int)method.Invoke(builder, [1, "count"])!;
 
         _ = await Assert.That(capacity).IsEqualTo(builder.Capacity * 2);
     }
