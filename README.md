@@ -56,8 +56,8 @@ Replace `x.y.z` with the version that you want to use.
 
 ## 🛠️ Requirements
 
-- **.NET 8, 9, 10 and 11**: no additional dependencies
-- **.NET Standard 2.0 and 2.1**: depends on the `System.Memory` package. Source generators and projects for .NET Framework use the build for .NET Standard 2.0.
+- **.NET 8, 9, 10 and 11, and .NET Standard 2.1**: no additional dependencies
+- **.NET Standard 2.0**: depends on the `System.Memory` package. Source generators and projects for .NET Framework use this build.
 - **C# 10 or later** for the methods that take an interpolated string. The examples with raw string literals (`"""`) need C# 11.
 
 ## 📖 Usage
@@ -386,17 +386,18 @@ Call `Clear()` and `ToStringAndClear()` only when all scopes are closed. Inside 
 
 The builder writes into one array, which it reuses: an array of 256 characters is kept per thread, larger ones come from the shared array pool of .NET. Measured examples:
 
-- **Large file** (about 525,000 characters): 41 % less time than version 1.3.0 on .NET 10, but 1.49 times the allocated memory. On .NET Framework 4.8, the time is about the same.
-- **Text with several lines:** `AppendLines($"...")` takes 72 % less time on .NET 10 and 73 % less on .NET Framework 4.8 than splitting the text and calling `AppendLine` for every line.
-
+- **Large file** (about 525,000 characters): 20 % less time than version 1.3.0 on .NET Framework 4.8 and less time on .NET 10 as well, but 1.49 times the allocated memory if it ends with `ToString()`.
+- **Text with several lines:** `AppendLines($"...")` takes 72 % less time on .NET 10 and on .NET Framework 4.8 than splitting the text and calling `AppendLine` for every line.
 Not every case is faster than before: [From a StringBuilder Wrapper to a Low-Allocation Builder](https://github.com/dailydevops/codebuilder/blob/main/docs/performance.md) has all results, explains how they were measured and describes the limits.
 
 To get the most out of it:
 
 - **Finish with `ToStringAndClear()`**, so that the next builder can reuse the array and needs no new one. On .NET Framework, the shared pool keeps arrays of up to 1,048,576 characters; a builder that needs a larger one allocates it every time.
 - **Set the initial capacity** if you know the size roughly. The default is room for 256 characters, and every growth copies the text.
-- **Use `AppendInterpolated`, `AppendLineInterpolated` and `AppendLines($"...")`** instead of `Append($"...")`. Strings, `int` and `long` without a format need no temporary string on any runtime. Other values, such as `{number:X8}`, a `Guid` or an `int?`, still need one in the .NET Standard builds.
+- **Use `AppendInterpolated`, `AppendLineInterpolated` and `AppendLines($"...")`** instead of `Append($"...")`. Strings and integers without a format need no temporary string on any runtime, also as nullable values such as `int?`. Other values, such as `{number:X8}`, a `Guid` or a `double`, still need one in the .NET Standard builds.
 - **Prefer `EnterScope()` to `Scope()`**, which allocates an object per block.
+
+[Structuring Code Generators for Performance](https://github.com/dailydevops/codebuilder/blob/main/docs/structuring-generators.md) shows complete examples for writing whole files.
 
 ## 🏗️ Real-World Examples
 
@@ -502,15 +503,12 @@ A generator has to bring its dependencies itself. Add the DLL to your analyzer p
 
 The .NET Framework compiler, for example in Visual Studio and `MSBuild.exe`, loads only one `NetEvolve.CodeBuilder` assembly for all generators. If two generators ship different versions, the one that needs the newer version can fail with the warning CS8784 or CS8785 and generate no code. Use the latest version.
 
-## 🔄 Changes Since 1.3.0
+## 🔄 Upgrading from 1.3.0
 
-Check the following when you upgrade from 1.3.0:
+Version 2.0 keeps every public member of 1.3.0, but some calls write different code, and a few no longer compile.
 
-- A closing brace or bracket that is appended as `char`, also by `Scope()`, starts a new line (`x}` becomes `x` and `}`).
-- `AppendLine` with a single brace or bracket writes no empty line after it.
-- A text that ends with a line break indents the next append.
-- With C# 13 or later, `AppendFormat($"...")` formats with the invariant culture.
-- `AppendLine(null, 0, 0)` and `AppendLineIf(condition, null, 0, 0)` no longer compile (CS0121). Cast the `null`, for example to `string?`.
+- [Migration guide](https://github.com/dailydevops/codebuilder/blob/main/docs/migration-2.0.md): what to check and change
+- [Changes since 1.3.0](https://github.com/dailydevops/codebuilder/blob/main/docs/changes-since-1.3.0.md): new API, fixes and known regressions
 
 ## 📚 API Reference
 
