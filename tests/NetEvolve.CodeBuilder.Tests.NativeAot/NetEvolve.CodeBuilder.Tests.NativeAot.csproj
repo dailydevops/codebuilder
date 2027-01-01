@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs the unit tests as a NativeAOT executable. "dotnet test" publishes and starts it. -->
+  <PropertyGroup>
+    <TargetFrameworks>$(_TestTargetFrameworks)</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+    <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
+    <NoWarn>$(NoWarn);CA2000</NoWarn>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- A background GC raises GC.GetAllocatedBytesForCurrentThread by up to 8 KB without an allocation. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <!-- For the few tests that trimming does not support. -->
+    <DefineConstants>$(DefineConstants);TESTS_NATIVE_AOT</DefineConstants>
+    <PublishAot>true</PublishAot>
+    <!-- The tests observe the array pool with an EventListener. -->
+    <EventSourceSupport>true</EventSourceSupport>
+    <!-- Report every trim and AOT warning instead of one per assembly. -->
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <!-- Build and publish must use the same output. -->
+    <UseCurrentRuntimeIdentifier>true</UseCurrentRuntimeIdentifier>
+  </PropertyGroup>
+  <PropertyGroup>
+    <!-- NativeAOT needs a C++ toolchain. Outside of CI the tests run with the JIT compiler, unless -p:RunNativeAot=true is set. -->
+    <RunNativeAot Condition=" '$(RunNativeAot)' == '' and '$(GITHUB_ACTIONS)' == 'true' and '$(Configuration)' == 'Release' ">true</RunNativeAot>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(RunNativeAot)' == 'true' ">
+    <_NativeAotDirectory>$(MSBuildProjectDirectory)/bin/native/$(Configuration)/$(TargetFramework)/</_NativeAotDirectory>
+    <RunCommand>$(_NativeAotDirectory)$(MSBuildProjectName)</RunCommand>
+    <RunCommand Condition=" $([MSBuild]::IsOSPlatform('Windows')) ">$(RunCommand).exe</RunCommand>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The README tests need reflection, and the concurrency test starts itself with "dotnet". -->
+    <Compile Include="..\NetEvolve.CodeBuilder.Tests.Unit\*.cs" Exclude="..\NetEvolve.CodeBuilder.Tests.Unit\*.Readme.cs;..\NetEvolve.CodeBuilder.Tests.Unit\*.Concurrency.cs" />
+    <!-- Compile and analyze the whole library, not only the members that the tests use. -->
+    <TrimmerRootAssembly Include="NetEvolve.CodeBuilder" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+    <PackageReference Include="NetEvolve.Extensions.TUnit" />
+    <PackageReference Include="TUnit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\NetEvolve.CodeBuilder\NetEvolve.CodeBuilder.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="NetEvolve.Extensions.TUnit.UnitTestAttribute" />
+  </ItemGroup>
+  <!-- "dotnet test" calls ComputeRunArguments, also with "no-build", so only test runs pay for the native compilation. -->
+  <Target Name="PublishNativeAot" BeforeTargets="ComputeRunArguments" Condition=" '$(RunNativeAot)' == 'true' ">
+    <!-- NetEvolve.Defaults sets IsPublishable to false for test projects. -->
+    <MSBuild
+      Projects="$(MSBuildProjectFullPath)"
+      Targets="Publish"
+      Properties="TargetFramework=$(TargetFramework);NoBuild=true;_IsPublishing=true;IsPublishable=true;PublishDir=$(_NativeAotDirectory)"
+    />
+  </Target>
+</Project>

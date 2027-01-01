@@ -85,6 +85,7 @@ public partial class CSharpCodeBuilderTests
         _ = await Assert.That(builder.ToString()).IsEqualTo("a\n1,5\n1,5|b\n1,5|b|c\n1,5|b|c\n");
     }
 
+#if !TESTS_NATIVE_AOT // Reads attributes with reflection, which trimming does not support.
     // Without the priority, a null literal as format is ambiguous between string and CompositeFormat.
     [Test]
     [Arguments(nameof(CSharpCodeBuilder.AppendFormat))]
@@ -109,6 +110,7 @@ public partial class CSharpCodeBuilderTests
 
         _ = await Assert.That(priorities).IsEquivalentTo(new object?[] { 1, 1, 1, 1 });
     }
+#endif
 
     private sealed class ReleasingArgument(CSharpCodeBuilder builder)
     {
